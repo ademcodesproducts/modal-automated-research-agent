@@ -1,0 +1,6 @@
+venv/
+__pycache__/
+*.pyc
+.env
+modal track.png
+modal_project.png
