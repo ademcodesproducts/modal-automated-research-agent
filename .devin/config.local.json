@@ -5,7 +5,8 @@
       "Exec(./venv/Scripts/modal)",
       "Exec(ls)",
       "Exec(env)",
-      "Exec(cat)"
+      "Exec(cat)",
+      "Exec(mkdir)"
     ]
   }
 }
