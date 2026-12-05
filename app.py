@@ -1,0 +1,597 @@
+"""Automated contamination-evaluation research, on Modal.
+
+POST a claim -> a Modal Function plans the experiment (Model API), generates
+contamination-checked Countdown items, evaluates a panel of models in parallel through
+Model APIs, parses and verifies every response inside a Sandbox, bootstraps the
+statistics, and writes a report plus a methods audit. Every artifact lands on a Volume
+under /runs/<run_id>/ with a full provenance trace.
+"""
+
+import modal
+
+image = (
+    modal.Image.debian_slim(python_version="3.11")
+    .pip_install("requests", "pandas", "numpy", "matplotlib", "pyarrow", "reasoning-gym",
+                 "fastapi[standard]")
+    .add_local_python_source("config", "items", "prompts", "parse", "verify", "solve",
+                             "gen_countdown", "modelapi", "analysis",
+                             "score_sandbox", "gen_driver")
+)
+
+# The scoring environment is deliberately separate: verification runs in a throwaway
+# Sandbox, the same place untrusted (e.g. agent-written) generator code would run.
+# Modules are copied in at runtime from the caller's filesystem — local_file mounts
+# cannot be resolved from inside a running function.
+sandbox_image = modal.Image.debian_slim(python_version="3.11")
+
+
+def _seed_lab(sb, modules):
+    from pathlib import Path
+
+    sb.filesystem.make_directory("/lab")
+    for mod in modules:
+        src = Path(mod.__file__).read_text(encoding="utf-8")
+        sb.filesystem.write_text(src, f"/lab/{mod.__name__}.py")
+
+app = modal.App("automated-research")
+runs_volume = modal.Volume.from_name("research-runs", create_if_missing=True)
+proxy_secret = modal.Secret.from_name("modal-proxy-token")
+RUNS = "/runs"
+
+
+# ---------------------------------------------------------------- eval fan-out
+
+
+@app.function(image=image, secrets=[proxy_secret], timeout=1800)
+def evaluate_model_jobs(model, jobs):
+    """All eval calls for one model, run in one container with bounded concurrency.
+
+    Model API concurrency limits are per model per workspace, so each model gets its own
+    container and a small thread pool; retries with backoff live inside modelapi.chat.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    import modelapi
+    import config
+
+    ep = config.MODEL_ENDPOINTS[model]
+
+    def call(job):
+        try:
+            resp = modelapi.chat(
+                ep, [{"role": "user", "content": job["prompt"]}],
+                max_tokens=job["max_tokens"], temperature=job.get("temperature"),
+                top_p=job.get("top_p"), reasoning_effort=job.get("reasoning_effort"),
+                affinity_key=f"{job['item_id']}:{job['prompt_version']}",
+            )
+        except Exception as e:
+            return {**job, "prompt": None, "error": f"{type(e).__name__}: {e}"}
+        choice = resp["choices"][0]
+        msg = choice["message"]
+        usage = resp.get("usage") or {}
+        return {
+            **job, "prompt": None,  # prompts are reproducible from the item
+            "text": msg.get("content") or "",
+            "reasoning": msg.get("reasoning_content") or "",
+            "finish_reason": choice.get("finish_reason"),
+            "gen_tokens": usage.get("completion_tokens"),
+            "prompt_tokens": usage.get("prompt_tokens"),
+            "reasoning_tokens": (usage.get("completion_tokens_details") or {}).get("reasoning_tokens"),
+            "served_model": resp.get("model"), "endpoint_url": ep["url"],
+            "request_id": resp.get("id"),
+        }
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return list(pool.map(call, jobs))
+
+
+# ---------------------------------------------------------------- sandbox stages
+
+
+@app.function(image=image, timeout=900)
+def score_in_sandbox(items_jsonl, responses_jsonl):
+    """Parse and score every response inside a throwaway Sandbox."""
+    import config
+    import parse
+    import score_sandbox
+    import verify
+
+    sb = modal.Sandbox.create("sleep", "infinity", app=app, image=sandbox_image)
+    try:
+        _seed_lab(sb, [config, parse, verify, score_sandbox])
+        sb.filesystem.write_text(items_jsonl, "/work/items.jsonl")
+        sb.filesystem.write_text(responses_jsonl, "/work/responses.jsonl")
+        p = sb.exec("python", "/lab/score_sandbox.py",
+                    "/work/items.jsonl", "/work/responses.jsonl", "/work/scores.jsonl")
+        p.wait()
+        if p.returncode != 0:
+            raise RuntimeError("sandbox scoring failed: " + p.stderr.read())
+        return sb.filesystem.read_text("/work/scores.jsonl")
+    finally:
+        sb.terminate()
+
+
+@app.function(image=image, timeout=900)
+def generate_in_sandbox(code, sizes, per_size, seed_base):
+    """Run agent-written generator code inside a Sandbox and return candidate puzzles.
+
+    Contract: the code defines `draw(size: int, rng: random.Random) -> (numbers, target)`.
+    Candidates are solvability-checked inside the sandbox; failures are reported, not fatal.
+    """
+    import json
+
+    import config
+    import gen_driver
+    import solve
+
+    sb = modal.Sandbox.create("sleep", "infinity", app=app, image=sandbox_image)
+    try:
+        _seed_lab(sb, [config, solve, gen_driver])
+        sb.filesystem.write_text(code, "/work/gen.py")
+        spec = json.dumps({"sizes": sizes, "per_size": per_size, "seed_base": seed_base})
+        sb.filesystem.write_text(spec, "/work/spec.json")
+        p = sb.exec("python", "/lab/gen_driver.py", "/work/spec.json", "/work/gen.py",
+                    "/work/candidates.jsonl")
+        p.wait()
+        out = p.stdout.read()
+        err = p.stderr.read()
+        candidates = []
+        try:
+            raw = sb.filesystem.read_text("/work/candidates.jsonl")
+            candidates = [json.loads(l) for l in raw.splitlines() if l.strip()]
+        except Exception:
+            pass
+        return {"candidates": candidates, "stdout": out, "stderr": err,
+                "returncode": p.returncode}
+    finally:
+        sb.terminate()
+
+
+# ---------------------------------------------------------------- orchestrator
+
+
+def _status(run_dir, volume, **kw):
+    import json
+    from pathlib import Path
+
+    path = Path(run_dir) / "status.json"
+    status = json.loads(path.read_text()) if path.exists() else {"run_id": Path(run_dir).name}
+    status.update(kw)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(status, default=str, indent=2))
+    volume.commit()
+
+
+@app.function(image=image, secrets=[proxy_secret], volumes={RUNS: runs_volume}, timeout=3600)
+def run_experiment(run_id, claim, spec_override=None):
+    import json
+    from pathlib import Path
+
+    run_dir = Path(RUNS) / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+    events = []
+
+    def log(stage, **kw):
+        import datetime
+        events.append({"ts": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                       "stage": stage, **kw})
+        _status(run_dir, runs_volume, stage=stage, events=events, claim=claim, **kw)
+
+    try:
+        log("planning")
+        spec = _plan(claim, spec_override)
+        (run_dir / "spec.json").write_text(json.dumps(spec, indent=2, default=str))
+        log("planned", spec=spec)
+
+        log("generating")
+        its, gen_meta = _generate_items(spec)
+        import items as items_mod
+        items_mod.write_jsonl(run_dir / "items.jsonl", its)
+        log("generated", n_items=len(its), generation=gen_meta)
+
+        log("evaluating")
+        jobs = _expand_jobs(its, spec)
+        by_model = {m: [j for j in jobs if j["model"] == m] for m in spec["models"]}
+        responses, resp_meta = [], {}
+        for batch in evaluate_model_jobs.starmap(
+                [(m, js) for m, js in by_model.items()], return_exceptions=True):
+            if isinstance(batch, Exception):
+                resp_meta.setdefault("errors", []).append(str(batch))
+            else:
+                responses += [r for r in batch if "error" not in r]
+                resp_meta.setdefault("errors", []).extend(
+                    r["error"] for r in batch if "error" in r)
+        items_mod.write_jsonl(run_dir / "responses.jsonl", responses)
+        log("evaluated", n_responses=len(responses), **resp_meta)
+
+        log("verifying")
+        items_jsonl = "\n".join(json.dumps({k: it[k] for k in
+                        ("id", "task", "generator", "region", "params", "puzzle")}) for it in its)
+        resp_jsonl = "\n".join(json.dumps(r) for r in responses)
+        scores_jsonl = score_in_sandbox.remote(items_jsonl, resp_jsonl)
+        (run_dir / "scores.jsonl").write_text(scores_jsonl)
+        scored = [json.loads(l) for l in scores_jsonl.splitlines() if l.strip()]
+        log("verified", n_scored=len(scored))
+
+        log("analyzing")
+        import analysis
+        out = analysis.run(scored)
+        stats = {"tables": out["tables"], "n_scored": out["n_scored"],
+                 "results_summary": _summarize_results(out["results"])}
+        (run_dir / "stats.json").write_text(json.dumps(stats, indent=2, default=str))
+        plots = _plots(out["cells"], run_dir)
+        log("analyzed", results=stats["results_summary"])
+
+        log("reporting")
+        report, audit = _report(claim, spec, stats, gen_meta, run_dir)
+        (run_dir / "report.md").write_text(report, encoding="utf-8")
+        (run_dir / "audit.md").write_text(audit, encoding="utf-8")
+        log("done", report="report.md", files=sorted(p.name for p in run_dir.iterdir()))
+        return {"run_id": run_id, "stats": stats["results_summary"]}
+    except Exception as e:
+        log("error", error=f"{type(e).__name__}: {e}")
+        raise
+
+
+def _summarize_results(results):
+    """Compact per-(task,prompt_version) digest for status + the report prompt."""
+    out = {}
+    for key, res in results.items():
+        out[key] = {
+            "sets": [{k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()}
+                     for r in res["sets"]],
+            "generator_gap": [{k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()}
+                              for r in res["gap"]],
+            "did": [{k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()}
+                    for r in res["did"]],
+            "ranking_flips": [r for r in res["flips"] if r["swapped"]],
+            "n_flip_pairs": len(res["flips"]),
+        }
+    return out
+
+
+# ---------------------------------------------------------------- stages
+
+
+def _plan(claim, override):
+    """LLM turns the claim into an experiment spec; falls back to DEFAULT_SPEC."""
+    import json
+    import modelapi
+    import config
+
+    spec = dict(config.DEFAULT_SPEC)
+    if override:
+        spec.update({k: v for k, v in override.items() if v is not None})
+    try:
+        ep = config.MODEL_ENDPOINTS[config.AGENT_MODEL]
+        prompt = (
+            "You are planning a benchmark-contamination experiment. Given a research claim, output "
+            "a JSON object with keys: sizes (list of ints from [3,4,5,6], the Countdown number "
+            "counts; the training range is 3-4), generators (subset of [\"tinyzero\",\"reasoning_gym\"]), "
+            "prompt_versions (subset of [\"native\",\"canonical\"]), items_per_cell (int 4-20), "
+            "samples (int 1-4), max_tokens (int), reasoning_effort (one of none/low/high), "
+            "hypothesis (one sentence), and optionally generator_code (Python source defining "
+            "draw(size, rng) -> (numbers:list[int], target:int), a novel Countdown-style generator "
+            "to use as an additional away distribution). Claim: " + claim +
+            "\nReturn only JSON."
+        )
+        resp = modelapi.chat(ep, [{"role": "user", "content": prompt}],
+                             max_tokens=4096, reasoning_effort="low",
+                             affinity_key="planner")
+        text = resp["choices"][0]["message"]["content"]
+        body = text[text.index("{"):text.rindex("}") + 1]
+        planned = json.loads(body)
+        for k in ("sizes", "generators", "prompt_versions", "items_per_cell", "samples",
+                  "max_tokens", "reasoning_effort", "generator_code"):
+            if k in planned and planned[k] is not None:
+                spec[k] = planned[k]
+        spec["hypothesis"] = planned.get("hypothesis", claim)
+    except Exception as e:
+        spec["planner_error"] = f"{type(e).__name__}: {e}"
+        spec["hypothesis"] = claim
+
+    lim = config.SPEC_LIMITS
+    spec["items_per_cell"] = max(2, min(int(spec["items_per_cell"]), lim["items_per_cell"]))
+    spec["samples"] = max(1, min(int(spec["samples"]), lim["samples"]))
+    spec["models"] = [m for m in spec.get("models", config.DEFAULT_SPEC["models"])
+                      if m in config.MODEL_ENDPOINTS][:lim["models"]]
+    spec["sizes"] = [s for s in spec["sizes"] if s in config.TASKS["countdown"]["sizes"]]
+    cells = len(spec["sizes"]) * len(spec["levels"]) * len(spec["generators"])
+    while cells > lim["cells"]:
+        spec["sizes"] = spec["sizes"][:-1]
+        cells = len(spec["sizes"]) * len(spec["levels"]) * len(spec["generators"])
+    return spec
+
+
+def _training_hashes(cache_dir):
+    """Canonical hashes of every row in the Countdown training set; cached on the Volume."""
+    import json
+    from pathlib import Path
+
+    import pandas as pd
+    import requests
+
+    import config
+    import items as items_mod
+
+    Path(cache_dir).mkdir(parents=True, exist_ok=True)
+    cache = Path(cache_dir) / "countdown_train_hashes.json"
+    if cache.exists():
+        return set(json.loads(cache.read_text()))
+    pq = Path(cache_dir) / "countdown_train.parquet"
+    if not pq.exists():
+        r = requests.get(config.TRAINING_SET_URL, timeout=300)
+        r.raise_for_status()
+        pq.write_bytes(r.content)
+    df = pd.read_parquet(pq)
+    numcol = "nums" if "nums" in df.columns else "numbers"
+    hashes = {items_mod.canonical_hash("countdown",
+              items_mod.canonical_countdown(list(row[numcol]), row["target"]))
+              for _, row in df.iterrows()}
+    cache.write_text(json.dumps(sorted(hashes)))
+    return hashes
+
+
+def _generate_items(spec):
+    """Build eval items for every cell x generator; drop anything matching the training set."""
+    import config
+    import gen_countdown
+    import items as items_mod
+    import prompts
+    import solve
+
+    task = spec["task"]
+    train_hashes = _training_hashes(RUNS + "/cache")
+    runs_volume.commit()
+
+    made_items, meta = [], {"dropped_in_training_set": 0, "unsolvable": 0, "agent_generator": None}
+    seen = set()
+    for size in spec["sizes"]:
+        for level in spec["levels"]:
+            for gen in spec["generators"]:
+                count, seed = 0, spec["seed_base"]
+                while count < spec["items_per_cell"]:
+                    raw = gen_countdown.generate(gen, size, level, seed)
+                    seed += 1
+                    puzzle = raw["puzzle"]
+                    if items_mod.canonical_hash(task, puzzle) in train_hashes:
+                        meta["dropped_in_training_set"] += 1
+                        continue
+                    answer = raw["answer"] or solve.solve_countdown(puzzle["numbers"], puzzle["target"])
+                    if answer is None:
+                        meta["unsolvable"] += 1
+                        continue
+                    it = items_mod.make_item(
+                        task=task, generator=gen, commit=raw["commit"], size=size, level=level,
+                        native_params=raw["native_params"], seed=seed, purpose="eval",
+                        puzzle=puzzle, answer=answer,
+                        answer_source="generator" if raw["answer"] else "solver",
+                        native_text=raw["native_text"], native=raw["native"])
+                    if it["id"] in seen:
+                        continue
+                    seen.add(it["id"])
+                    made_items.append(prompts.build_prompts(it))
+                    count += 1
+
+    if spec.get("generator_code"):
+        meta["agent_generator"] = _agent_items(spec, train_hashes, made_items, seen)
+    return made_items, meta
+
+
+def _agent_items(spec, train_hashes, made_items, seen):
+    """Sandbox-run the planner's generator_code; add passing puzzles as generator 'agent'."""
+    import config
+    import items as items_mod
+    import prompts
+
+    res = generate_in_sandbox.remote(spec["generator_code"], spec["sizes"],
+                                   spec["items_per_cell"], spec["seed_base"] + 777_000)
+    meta = {"returncode": res["returncode"], "stderr": res["stderr"][-500:],
+            "candidates": len(res["candidates"])}
+    for cand in res["candidates"]:
+        puzzle = items_mod.canonical_countdown(cand["numbers"], cand["target"])
+        if items_mod.canonical_hash("countdown", puzzle) in train_hashes:
+            meta["dropped_in_training_set"] = meta.get("dropped_in_training_set", 0) + 1
+            continue
+        numbers = ", ".join(map(str, cand["numbers"]))
+        it = items_mod.make_item(
+            task="countdown", generator="agent", commit="agent-proposed", size=cand["size"],
+            level=0, native_params={"size": cand["size"]}, seed=cand["seed"], purpose="eval",
+            puzzle=puzzle, answer=cand["answer"], answer_source="solver",
+            native_text=(f"Using the numbers {numbers}, create an equation that equals "
+                         f"{cand['target']}. You can use basic arithmetic operations "
+                         f"(+, -, *, /) and each number can only be used once."),
+            native={"source": "agent", "seed": cand["seed"]})
+        if it["id"] in seen:
+            continue
+        seen.add(it["id"])
+        made_items.append(prompts.build_prompts(it))
+    return meta
+
+
+def _expand_jobs(its, spec):
+    import config
+
+    jobs = []
+    for it in its:
+        for m in spec["models"]:
+            for pv in spec["prompt_versions"]:
+                prompt = it[f"prompt_{pv}"]
+                for s in range(spec["samples"]):
+                    jobs.append({
+                        "item_id": it["id"], "generator": it["generator"], "region": it["region"],
+                        "task": it["task"], "model": m, "prompt_version": pv, "sample": s,
+                        "prompt": prompt, "wrapper_version": it.get("wrapper_version"),
+                        "max_tokens": spec["max_tokens"],
+                        "reasoning_effort": spec.get("reasoning_effort"),
+                        "temperature": config.SAMPLING["temperature"],
+                        "top_p": config.SAMPLING["top_p"],
+                    })
+    return jobs
+
+
+def _plots(cells, run_dir):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    import config
+
+    paths = []
+    for (task, version), sub in cells.groupby(["task", "prompt_version"]):
+        spec = config.TASKS[task]
+        in_sizes = sorted({s for s, _ in spec["range_b"]})
+        by_size = sub.groupby(["model", "home_away", "size"])["acc"].mean().reset_index()
+        fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
+        for ax, side in zip(axes, ["home", "away"]):
+            part = by_size[by_size["home_away"] == side]
+            for model, g in part.groupby("model"):
+                ax.plot(g["size"], g["acc"], marker="o", label=model)
+            if in_sizes:
+                ax.axvspan(min(in_sizes) - 0.5, max(in_sizes) + 0.5, color="grey", alpha=0.15,
+                           label="training range B")
+            ax.set_title(f"{side}: {spec['home'] if side == 'home' else 'away generators'}")
+            ax.set_xlabel("number count")
+            ax.set_xticks(spec["sizes"])
+            ax.set_ylim(-0.02, 1.02)
+            ax.grid(alpha=0.3)
+        axes[0].set_ylabel("accuracy")
+        axes[1].legend(fontsize=8, loc="upper right")
+        fig.suptitle(f"{task} - {version} prompt")
+        fig.tight_layout()
+        path = run_dir / f"plot_{task}_{version}.png"
+        fig.savefig(path, dpi=150)
+        plt.close(fig)
+        paths.append(path)
+    return paths
+
+
+def _report(claim, spec, stats, gen_meta, run_dir):
+    """Two agent passes: report writer, then methods critic."""
+    import json
+
+    import modelapi
+    import config
+
+    ep = config.MODEL_ENDPOINTS[config.AGENT_MODEL]
+    ctx = json.dumps({"claim": claim, "spec": {k: v for k, v in spec.items()
+                      if k != "generator_code"}, "stats": stats["results_summary"],
+                      "generation": gen_meta}, indent=2, default=str)
+    report_prompt = (
+        "You wrote and ran a benchmark-contamination experiment. Write a concise markdown report "
+        "with sections: Hypothesis, Design (cells, generators, prompts, contamination controls), "
+        "Results (accuracy per item set with 95% CIs, generator gap, ranking flips; note there is "
+        "no model trained on the home distribution in this panel unless the stats show an 'exposed' "
+        "role), and Interpretation. Numbers must come only from the JSON below; do not invent "
+        "values.\n\n" + ctx)
+    audit_prompt = (
+        "You are a methods critic reviewing an automated benchmark-contamination experiment. "
+        "Given the design and statistics below, write a short 'Methods audit' section listing the "
+        "three biggest threats to validity (e.g. no exposed model in the panel, power, generator "
+        "confounds, parse/truncation issues, agent-proposed generator quality) and what would "
+        "falsify the conclusion.\n\n" + ctx)
+    report = modelapi.chat(ep, [{"role": "user", "content": report_prompt}],
+                           max_tokens=4096, reasoning_effort="low",
+                           affinity_key="report")["choices"][0]["message"]["content"]
+    audit = modelapi.chat(ep, [{"role": "user", "content": audit_prompt}],
+                          max_tokens=2048, reasoning_effort="low",
+                          affinity_key="audit")["choices"][0]["message"]["content"]
+    return report, audit
+
+
+# ---------------------------------------------------------------- web endpoint
+
+
+INDEX_HTML = """<!doctype html><meta charset="utf-8"><title>Automated Contamination Lab</title>
+<style>body{font:16px/1.5 system-ui;max-width:820px;margin:2rem auto;padding:0 1rem}
+textarea{width:100%;height:5rem}button{padding:.5rem 1rem}pre{white-space:pre-wrap;
+background:#f6f6f6;padding:1rem}img{max-width:100%}#st{color:#666}</style>
+<h1>Automated Contamination Lab</h1>
+<p>State a claim about benchmark contamination. The pipeline plans a Countdown experiment,
+generates contamination-checked items, evaluates the model panel via Modal Model APIs,
+verifies answers in a Sandbox, bootstraps the stats and writes a report.</p>
+<textarea id="c">Models that trained on Countdown-style puzzles show inflated puzzle-benchmark scores.</textarea>
+<br><button onclick="go()">Run experiment</button> <span id="st"></span>
+<div id="out"></div>
+<script>
+let timer;
+async function go(){
+  document.getElementById('st').textContent='starting...';
+  let r = await fetch('/runs',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({claim:document.getElementById('c').value})});
+  let {run_id} = await r.json();
+  timer = setInterval(()=>poll(run_id),5000); poll(run_id);
+}
+async function poll(id){
+  let r = await fetch('/runs/'+id); let s = await r.json();
+  document.getElementById('st').textContent='run '+id+': '+s.stage+(s.error?' — '+s.error:'');
+  if(s.stage==='done'||s.stage==='error'){clearInterval(timer);
+    if(s.stage==='done'){
+      let rep = await (await fetch('/runs/'+id+'/files/report.md')).text();
+      let aud = await (await fetch('/runs/'+id+'/files/audit.md')).text();
+      document.getElementById('out').innerHTML =
+        '<pre>'+rep+'\\n\\n--- Methods audit ---\\n\\n'+aud+'</pre>'+
+        ['plot_countdown_native.png','plot_countdown_canonical.png'].map(f=>
+          '<img src="/runs/'+id+'/files/'+f+'">').join('');
+    }
+  }
+}
+</script>"""
+
+
+@app.function(image=image, volumes={RUNS: runs_volume}, secrets=[proxy_secret])
+@modal.fastapi_endpoint()
+def web():
+    import json
+    import uuid
+    from pathlib import Path
+
+    from fastapi import FastAPI
+    from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+
+    api = FastAPI()
+
+    @api.get("/", response_class=HTMLResponse)
+    def index():
+        return INDEX_HTML
+
+    @api.post("/runs")
+    def start(payload: dict):
+        run_id = uuid.uuid4().hex[:12]
+        claim = (payload or {}).get("claim") or "Is benchmark accuracy on Countdown inflated?"
+        run_experiment.spawn(run_id, claim, (payload or {}).get("spec"))
+        return {"run_id": run_id}
+
+    @api.get("/runs/{run_id}")
+    def status(run_id: str):
+        runs_volume.reload()
+        p = Path(RUNS) / run_id / "status.json"
+        if not p.exists():
+            return JSONResponse({"error": "unknown run"}, status_code=404)
+        return json.loads(p.read_text())
+
+    @api.get("/runs/{run_id}/files/{name}")
+    def file(run_id: str, name: str):
+        runs_volume.reload()
+        p = Path(RUNS) / run_id / name
+        if not p.exists() or p.is_dir():
+            return JSONResponse({"error": "not found"}, status_code=404)
+        return FileResponse(p)
+
+    return api
+
+
+# ---------------------------------------------------------------- local entrypoint
+
+
+@app.local_entrypoint()
+def main(claim: str = "Models that trained on Countdown-style puzzles show inflated "
+                      "puzzle-benchmark scores",
+         items: int = 8, samples: int = 1):
+    import uuid
+
+    run_id = uuid.uuid4().hex[:12]
+    print(f"run {run_id}: {claim}")
+    print(run_experiment.remote(run_id, claim,
+                                {"items_per_cell": items, "samples": samples}))
+    print(f"artifacts on the research-runs volume under /runs/{run_id}")
