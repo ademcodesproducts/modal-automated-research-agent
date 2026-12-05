@@ -543,7 +543,7 @@ async function poll(id){
 
 
 @app.function(image=image, volumes={RUNS: runs_volume}, secrets=[proxy_secret])
-@modal.fastapi_endpoint()
+@modal.asgi_app()
 def web():
     import json
     import uuid
