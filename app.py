@@ -126,7 +126,7 @@ def generate_in_sandbox(code, sizes, per_size, seed_base):
 
     sb = modal.Sandbox.create("sleep", "infinity", app=app, image=sandbox_image)
     try:
-        _seed_lab(sb, [config, solve, gen_driver])
+        _seed_lab(sb, [config, verify, solve, gen_driver])
         sb.filesystem.write_text(code, "/work/gen.py")
         spec = json.dumps({"sizes": sizes, "per_size": per_size, "seed_base": seed_base})
         sb.filesystem.write_text(spec, "/work/spec.json")
@@ -260,8 +260,6 @@ def _plan(claim, override):
     import config
 
     spec = dict(config.DEFAULT_SPEC)
-    if override:
-        spec.update({k: v for k, v in override.items() if v is not None})
     try:
         ep = config.MODEL_ENDPOINTS[config.AGENT_MODEL]
         prompt = (
@@ -290,9 +288,14 @@ def _plan(claim, override):
         spec["planner_error"] = f"{type(e).__name__}: {e}"
         spec["hypothesis"] = claim
 
+    # Explicit caller overrides beat both defaults and the plan.
+    if override:
+        spec.update({k: v for k, v in override.items() if v is not None})
+
     lim = config.SPEC_LIMITS
     spec["items_per_cell"] = max(2, min(int(spec["items_per_cell"]), lim["items_per_cell"]))
     spec["samples"] = max(1, min(int(spec["samples"]), lim["samples"]))
+    spec["max_tokens"] = max(4096, int(spec["max_tokens"]))  # reasoning models need headroom
     spec["models"] = [m for m in spec.get("models", config.DEFAULT_SPEC["models"])
                       if m in config.MODEL_ENDPOINTS][:lim["models"]]
     spec["sizes"] = [s for s in spec["sizes"] if s in config.TASKS["countdown"]["sizes"]]
