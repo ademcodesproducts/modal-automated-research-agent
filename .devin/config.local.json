@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Exec(venv\\Scripts\\modal)",
+      "Exec(./venv/Scripts/modal)",
+      "Exec(ls)",
+      "Exec(env)",
+      "Exec(cat)"
+    ]
+  }
+}
