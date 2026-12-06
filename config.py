@@ -79,4 +79,4 @@ DEFAULT_SPEC = {
 }
 
 # Hard caps so a wild claim cannot burn budget.
-SPEC_LIMITS = {"items_per_cell": 20, "samples": 4, "models": 4, "cells": 12}
+SPEC_LIMITS = {"items_per_cell": 12, "samples": 4, "models": 4, "cells": 12}

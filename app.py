@@ -42,7 +42,7 @@ RUNS = "/runs"
 # ---------------------------------------------------------------- eval fan-out
 
 
-@app.function(image=image, secrets=[proxy_secret], timeout=1800)
+@app.function(image=image, secrets=[proxy_secret], timeout=3600)
 def evaluate_model_jobs(model, jobs):
     """All eval calls for one model, run in one container with bounded concurrency.
 
@@ -81,7 +81,7 @@ def evaluate_model_jobs(model, jobs):
             "request_id": resp.get("id"),
         }
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         return list(pool.map(call, jobs))
 
 
@@ -493,12 +493,16 @@ def _report(claim, spec, stats, gen_meta, run_dir):
         "three biggest threats to validity (e.g. no exposed model in the panel, power, generator "
         "confounds, parse/truncation issues, agent-proposed generator quality) and what would "
         "falsify the conclusion.\n\n" + ctx)
-    report = modelapi.chat(ep, [{"role": "user", "content": report_prompt}],
-                           max_tokens=4096, reasoning_effort="low",
-                           affinity_key="report")["choices"][0]["message"]["content"]
-    audit = modelapi.chat(ep, [{"role": "user", "content": audit_prompt}],
-                          max_tokens=2048, reasoning_effort="low",
-                          affinity_key="audit")["choices"][0]["message"]["content"]
+    def ask(prompt, tokens):
+        for _ in range(3):
+            text = modelapi.chat(ep, [{"role": "user", "content": prompt}],
+                                 max_tokens=tokens, reasoning_effort="low")["choices"][0]["message"]["content"]
+            if text and len(text.strip()) > 20:
+                return text
+        return text or "_No response from the agent model._"
+
+    report = ask(report_prompt, 4096)
+    audit = ask(audit_prompt, 2048)
     return report, audit
 
 
