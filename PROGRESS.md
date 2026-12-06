@@ -41,10 +41,20 @@ Observed so far:
 - Run `731b10c7d4d6` (lean spec, low effort): **all stages clean in ~3.5 min** — 48 items, 288 calls, 3 models scored, real accuracy tables + methods audit. Agent generator still failed on a `spec_from_file_location` misuse → fixed.
 - Web endpoint verified: UI at `/`, status polling works, artifacts served from the Volume.
 
+### Showcase run `01b97c9ec6a8` — everything works
+
+~4.5 min end to end, zero errors:
+
+- Planner (DeepSeek) wrote a novel prime-heavy generator; it ran inside a Sandbox (`returncode=0`, **24 solvable candidates** merged as a third "away" generator)
+- 72 items × 3 models × 2 prompt versions = 432 calls, all scored in-sandbox
+- **Real finding:** model rankings flip between G1 (training-range items) and the gold set — DeepSeek is last on G1 but first on gold. The widened away pool (agent items → G4 8 cells, gold 10) is what surfaced it
+- Report + methods audit both substantive; audit correctly flags no exposed model → no DiD
+- Plots render: accuracy-vs-size home/away with training range shaded
+
 ### Open / next
 
 - [x] `modal deploy` — live at `https://ademarteau--automated-research-web.us-east.modal.run`
-- [x] Agent-generator sandbox fixes (`verify` seed + importlib misuse) — committed; next run should yield real candidates
-- [ ] Final showcase run with all fixes live
+- [x] Agent-generator sandbox fixes — verified working (24 candidates, returncode 0)
+- [x] Final showcase run with all fixes live
 - [ ] Stretch: dedicated endpoint hosting `philschmid/qwen-2.5-3b-r1-countdown` so the panel has a real "exposed" model and DiD is computable
 - [ ] Stretch: Futoshiki (needs SynLogic clone inside sandbox)
