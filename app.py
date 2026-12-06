@@ -123,6 +123,7 @@ def generate_in_sandbox(code, sizes, per_size, seed_base):
     import config
     import gen_driver
     import solve
+    import verify
 
     sb = modal.Sandbox.create("sleep", "infinity", app=app, image=sandbox_image)
     try:
