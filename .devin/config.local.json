@@ -6,7 +6,9 @@
       "Exec(ls)",
       "Exec(env)",
       "Exec(cat)",
-      "Exec(mkdir)"
+      "Exec(mkdir)",
+      "Exec(git add)",
+      "Exec(mv)"
     ]
   }
 }
