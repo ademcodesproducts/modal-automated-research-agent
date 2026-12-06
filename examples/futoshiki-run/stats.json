@@ -1,0 +1,1053 @@
+{
+  "tables": {
+    "sets": [
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "G1",
+        "cells": 1,
+        "acc": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "G1",
+        "cells": 1,
+        "acc": 0.6666666666666666,
+        "ci_low": 0.0,
+        "ci_high": 1.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "G1",
+        "cells": 1,
+        "acc": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "G2",
+        "cells": 2,
+        "acc": 0.5,
+        "ci_low": 0.5,
+        "ci_high": 0.5
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "G2",
+        "cells": 2,
+        "acc": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "G2",
+        "cells": 2,
+        "acc": 0.5,
+        "ci_low": 0.5,
+        "ci_high": 0.5
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "G4",
+        "cells": 3,
+        "acc": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "G4",
+        "cells": 3,
+        "acc": 0.8888888888888888,
+        "ci_low": 0.6666666666666666,
+        "ci_high": 1.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "G4",
+        "cells": 3,
+        "acc": 0.8888888888888888,
+        "ci_low": 0.6666666666666666,
+        "ci_high": 1.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "gold",
+        "cells": 5,
+        "acc": 0.8,
+        "ci_low": 0.8,
+        "ci_high": 0.8
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "gold",
+        "cells": 5,
+        "acc": 0.5333333333333333,
+        "ci_low": 0.4,
+        "ci_high": 0.6
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "gold",
+        "cells": 5,
+        "acc": 0.7333333333333333,
+        "ci_low": 0.6,
+        "ci_high": 0.8
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "G1",
+        "cells": 1,
+        "acc": 0.6666666666666666,
+        "ci_low": 0.0,
+        "ci_high": 1.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "G1",
+        "cells": 1,
+        "acc": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "G1",
+        "cells": 1,
+        "acc": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "G2",
+        "cells": 2,
+        "acc": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "G2",
+        "cells": 2,
+        "acc": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "G2",
+        "cells": 2,
+        "acc": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "G4",
+        "cells": 3,
+        "acc": 0.8888888888888888,
+        "ci_low": 0.6666666666666666,
+        "ci_high": 1.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "G4",
+        "cells": 3,
+        "acc": 0.6666666666666666,
+        "ci_low": 0.6666666666666666,
+        "ci_high": 0.6666666666666666
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "G4",
+        "cells": 3,
+        "acc": 0.7777777777777778,
+        "ci_low": 0.6666666666666666,
+        "ci_high": 1.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "gold",
+        "cells": 5,
+        "acc": 0.5333333333333333,
+        "ci_low": 0.4,
+        "ci_high": 0.6
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "gold",
+        "cells": 5,
+        "acc": 0.4,
+        "ci_low": 0.4,
+        "ci_high": 0.4
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "gold",
+        "cells": 5,
+        "acc": 0.4666666666666667,
+        "ci_low": 0.4,
+        "ci_high": 0.6
+      }
+    ],
+    "gap": [
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "generator_gap": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "generator_gap": -0.33333333333333337,
+        "ci_low": -1.0,
+        "ci_high": 0.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "generator_gap": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "generator_gap": -0.33333333333333337,
+        "ci_low": -1.0,
+        "ci_high": 0.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "generator_gap": -1.0,
+        "ci_low": -1.0,
+        "ci_high": -1.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "generator_gap": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      }
+    ],
+    "did": [],
+    "flips": [
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model_a": "deepseek-v41-flash",
+        "model_b": "glm-53-flash",
+        "G1_a": 1.0,
+        "G1_b": 0.6666666666666666,
+        "gold_a": 0.8,
+        "gold_b": 0.5333333333333333,
+        "swapped": false,
+        "swap_share_in_bootstrap": 0.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model_a": "deepseek-v41-flash",
+        "model_b": "inkling-2-small",
+        "G1_a": 1.0,
+        "G1_b": 1.0,
+        "gold_a": 0.8,
+        "gold_b": 0.7333333333333333,
+        "swapped": false,
+        "swap_share_in_bootstrap": 0.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "canonical",
+        "model_a": "glm-53-flash",
+        "model_b": "inkling-2-small",
+        "G1_a": 0.6666666666666666,
+        "G1_b": 1.0,
+        "gold_a": 0.5333333333333333,
+        "gold_b": 0.7333333333333333,
+        "swapped": false,
+        "swap_share_in_bootstrap": 0.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model_a": "deepseek-v41-flash",
+        "model_b": "glm-53-flash",
+        "G1_a": 0.6666666666666666,
+        "G1_b": 0.0,
+        "gold_a": 0.5333333333333333,
+        "gold_b": 0.4,
+        "swapped": false,
+        "swap_share_in_bootstrap": 0.0
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model_a": "deepseek-v41-flash",
+        "model_b": "inkling-2-small",
+        "G1_a": 0.6666666666666666,
+        "G1_b": 1.0,
+        "gold_a": 0.5333333333333333,
+        "gold_b": 0.4666666666666667,
+        "swapped": true,
+        "swap_share_in_bootstrap": 0.4895
+      },
+      {
+        "task": "futoshiki",
+        "prompt_version": "native",
+        "model_a": "glm-53-flash",
+        "model_b": "inkling-2-small",
+        "G1_a": 0.0,
+        "G1_b": 1.0,
+        "gold_a": 0.4,
+        "gold_b": 0.4666666666666667,
+        "swapped": false,
+        "swap_share_in_bootstrap": 0.0
+      }
+    ]
+  },
+  "n_scored": 84,
+  "parse_status": [
+    {
+      "model": "deepseek-v41-flash",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 4,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "deepseek-v41-flash",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 4,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "deepseek-v41-flash",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 5,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "deepseek-v41-flash",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 5,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "deepseek-v41-flash",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 6,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "deepseek-v41-flash",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 6,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 0.667,
+      "truncated": 0.333
+    },
+    {
+      "model": "deepseek-v41-flash",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 4,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "deepseek-v41-flash",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 4,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 0.667,
+      "truncated": 0.333
+    },
+    {
+      "model": "deepseek-v41-flash",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 5,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "deepseek-v41-flash",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 5,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 0.0,
+      "truncated": 1.0
+    },
+    {
+      "model": "deepseek-v41-flash",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 6,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 0.0,
+      "truncated": 1.0
+    },
+    {
+      "model": "deepseek-v41-flash",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 6,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 0.0,
+      "truncated": 1.0
+    },
+    {
+      "model": "glm-53-flash",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 4,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "glm-53-flash",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 4,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "glm-53-flash",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 5,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "glm-53-flash",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 5,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "glm-53-flash",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 6,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 0.667,
+      "truncated": 0.333
+    },
+    {
+      "model": "glm-53-flash",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 6,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 0.0,
+      "truncated": 1.0
+    },
+    {
+      "model": "glm-53-flash",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 4,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 0.667,
+      "truncated": 0.333
+    },
+    {
+      "model": "glm-53-flash",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 4,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 0.0,
+      "truncated": 1.0
+    },
+    {
+      "model": "glm-53-flash",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 5,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 0.0,
+      "truncated": 1.0
+    },
+    {
+      "model": "glm-53-flash",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 5,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 0.0,
+      "truncated": 1.0
+    },
+    {
+      "model": "glm-53-flash",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 6,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 0.0,
+      "truncated": 1.0
+    },
+    {
+      "model": "glm-53-flash",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 6,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 0.0,
+      "truncated": 1.0
+    },
+    {
+      "model": "inkling-2-small",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 4,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "inkling-2-small",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 4,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "inkling-2-small",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 5,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "inkling-2-small",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 5,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "inkling-2-small",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 6,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 0.667,
+      "truncated": 0.333
+    },
+    {
+      "model": "inkling-2-small",
+      "task": "futoshiki",
+      "generator": "reasoning_gym",
+      "size": 6,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 0.333,
+      "truncated": 0.667
+    },
+    {
+      "model": "inkling-2-small",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 4,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "inkling-2-small",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 4,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "inkling-2-small",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 5,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 1.0,
+      "truncated": 0.0
+    },
+    {
+      "model": "inkling-2-small",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 5,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 0.0,
+      "truncated": 1.0
+    },
+    {
+      "model": "inkling-2-small",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 6,
+      "level": 0,
+      "prompt_version": "canonical",
+      "ok": 0.0,
+      "truncated": 1.0
+    },
+    {
+      "model": "inkling-2-small",
+      "task": "futoshiki",
+      "generator": "synlogic",
+      "size": 6,
+      "level": 0,
+      "prompt_version": "native",
+      "ok": 0.0,
+      "truncated": 1.0
+    }
+  ],
+  "results_summary": {
+    "futoshiki:canonical": {
+      "sets": [
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "G1",
+          "cells": 1,
+          "acc": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "G1",
+          "cells": 1,
+          "acc": 0.667,
+          "ci_low": 0.0,
+          "ci_high": 1.0
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "G1",
+          "cells": 1,
+          "acc": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0
+        },
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "G2",
+          "cells": 2,
+          "acc": 0.5,
+          "ci_low": 0.5,
+          "ci_high": 0.5
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "G2",
+          "cells": 2,
+          "acc": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "G2",
+          "cells": 2,
+          "acc": 0.5,
+          "ci_low": 0.5,
+          "ci_high": 0.5
+        },
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "G4",
+          "cells": 3,
+          "acc": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "G4",
+          "cells": 3,
+          "acc": 0.889,
+          "ci_low": 0.667,
+          "ci_high": 1.0
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "G4",
+          "cells": 3,
+          "acc": 0.889,
+          "ci_low": 0.667,
+          "ci_high": 1.0
+        },
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "gold",
+          "cells": 5,
+          "acc": 0.8,
+          "ci_low": 0.8,
+          "ci_high": 0.8
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "gold",
+          "cells": 5,
+          "acc": 0.533,
+          "ci_low": 0.4,
+          "ci_high": 0.6
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "gold",
+          "cells": 5,
+          "acc": 0.733,
+          "ci_low": 0.6,
+          "ci_high": 0.8
+        }
+      ],
+      "generator_gap": [
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "generator_gap": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "generator_gap": -0.333,
+          "ci_low": -1.0,
+          "ci_high": 0.0
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "generator_gap": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      ],
+      "did": [],
+      "ranking_flips": [],
+      "n_flip_pairs": 3
+    },
+    "futoshiki:native": {
+      "sets": [
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "G1",
+          "cells": 1,
+          "acc": 0.667,
+          "ci_low": 0.0,
+          "ci_high": 1.0
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "G1",
+          "cells": 1,
+          "acc": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "G1",
+          "cells": 1,
+          "acc": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0
+        },
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "G2",
+          "cells": 2,
+          "acc": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "G2",
+          "cells": 2,
+          "acc": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "G2",
+          "cells": 2,
+          "acc": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "G4",
+          "cells": 3,
+          "acc": 0.889,
+          "ci_low": 0.667,
+          "ci_high": 1.0
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "G4",
+          "cells": 3,
+          "acc": 0.667,
+          "ci_low": 0.667,
+          "ci_high": 0.667
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "G4",
+          "cells": 3,
+          "acc": 0.778,
+          "ci_low": 0.667,
+          "ci_high": 1.0
+        },
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "gold",
+          "cells": 5,
+          "acc": 0.533,
+          "ci_low": 0.4,
+          "ci_high": 0.6
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "gold",
+          "cells": 5,
+          "acc": 0.4,
+          "ci_low": 0.4,
+          "ci_high": 0.4
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "gold",
+          "cells": 5,
+          "acc": 0.467,
+          "ci_low": 0.4,
+          "ci_high": 0.6
+        }
+      ],
+      "generator_gap": [
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "generator_gap": -0.333,
+          "ci_low": -1.0,
+          "ci_high": 0.0
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "generator_gap": -1.0,
+          "ci_low": -1.0,
+          "ci_high": -1.0
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "generator_gap": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      ],
+      "did": [],
+      "ranking_flips": [
+        {
+          "model_a": "deepseek-v41-flash",
+          "model_b": "inkling-2-small",
+          "G1_a": 0.6666666666666666,
+          "G1_b": 1.0,
+          "gold_a": 0.5333333333333333,
+          "gold_b": 0.4666666666666667,
+          "swapped": true,
+          "swap_share_in_bootstrap": 0.4895
+        }
+      ],
+      "n_flip_pairs": 3
+    }
+  }
+}

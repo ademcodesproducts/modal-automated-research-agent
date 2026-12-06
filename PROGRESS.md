@@ -72,3 +72,15 @@ Observed so far:
 - [x] Futoshiki via SynLogic-in-sandbox — working, real generator effect found (~0% on synlogic 4x4 vs ~100% on reasoning_gym — largely truncation-driven at effort=high; re-running at effort=low)
 - [ ] User: add payment method → then `modal deploy vllm_app.py` → run with exposed models → DiD live
 - [ ] Final showcase run with all fixes live
+
+### UI v3 (non-technical-friendly) + deploy-propagation fix
+
+- Rebuilt INDEX_HTML: plain-English hero, 6-stage step strip that lights up live, friendly status text (`EXPLAIN` map), stat chips, "Results at a glance" G1-vs-gold bar chart (`#glance`), `<details>` collapsibles for report/audit/plots, run list
+- **Gotcha found**: `modal deploy` reported "no changes detected" while the site still served the old HTML — warm web containers keep serving the in-memory page. Fix: `modal app stop -y <app>` then `modal deploy` (fresh containers pick up the new code). Verify with `len(GET /)` matching the local INDEX_HTML
+- Copied futoshiki run `98dee09d9616` artifacts (report, audit, stats, plots, spec) into `examples/futoshiki-run/`
+
+### Open / next (updated)
+
+- [ ] User: workspace `ademarteau` GPU enablement (ajhinh) or card → `modal deploy vllm_app.py` → 5-model run → real DiD
+- [ ] Final showcase run with all fixes live
+- [ ] Optional: verify new UI in browser
