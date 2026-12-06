@@ -1,0 +1,30 @@
+{
+  "task": "futoshiki",
+  "sizes": [
+    4,
+    5,
+    6
+  ],
+  "levels": [
+    0
+  ],
+  "generators": [
+    "synlogic",
+    "reasoning_gym"
+  ],
+  "models": [
+    "deepseek-v41-flash",
+    "glm-53-flash",
+    "inkling-2-small"
+  ],
+  "prompt_versions": [
+    "native",
+    "canonical"
+  ],
+  "items_per_cell": 3,
+  "samples": 1,
+  "max_tokens": 8192,
+  "reasoning_effort": "low",
+  "seed_base": 1234,
+  "hypothesis": "Models trained on 4x4 Futoshiki puzzles will generalize poorly to larger 5x5-7x7 boards, showing reduced accuracy versus same-size held-out puzzles."
+}
