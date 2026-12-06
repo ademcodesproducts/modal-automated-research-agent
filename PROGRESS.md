@@ -51,10 +51,24 @@ Observed so far:
 - Report + methods audit both substantive; audit correctly flags no exposed model → no DiD
 - Plots render: accuracy-vs-size home/away with training range shaded
 
+### Futoshiki task — done & verified (run `98dee09d9616` in flight)
+
+- `gen_futoshiki.py` ported (SynLogic + Reasoning Gym adapters, native settings per cell)
+- `synlogic_driver.py`: sandbox clones `MiniMax-AI/SynLogic` at runtime (git+numpy image), generates candidates, records the commit — verified: `synlogic@d8c527f`, 6/6 candidates on first try
+- `training_sets.py`: per-task training-set dedup (Countdown parquet + SynLogic-Easy parquet)
+- Planner is task-aware (countdown/futoshiki, per-task sizes/levels/generators clamping); UI has a task select
+- Smoke run `2795ec5eba07` e2e clean — **and caught a real methods issue**: planner chose effort=high+4096 tokens → 46/48 synlogic responses truncated. `parse_status` now feeds the report+audit ctx so the critic can flag it; SSE decode fixed (utf-8)
+- Run `98dee09d9616` (effort=low, 8192 tokens, sizes 4-6): 14 items, 84 scored, zero errors. Clean findings: gold-set accuracy drops with board size; ranking flip deepseek↔inkling (49% bootstrap share); truncation still saturates synlogic 6x6 (models can't finish within budget — a real difficulty signal, now visible in stats)
+
+### Exposed models via vLLM — code done, **blocked on billing**
+
+- `vllm_app.py` (app `exposed-models`): serves `philschmid/qwen-2.5-3b-r1-countdown` (revision-pinned, the real Countdown-exposed model) and `MiniMaxAI/SynLogic-7B` via vLLM on GPU, bearer-auth (`vllm-api-key` secret), scale-to-zero, HF cache volume
+- `modelapi` supports per-endpoint auth; `analysis` resolves roles per task → real DiD once deployed
+- **Blocker: workspace has no payment method — ALL GPU functions are rejected** (`Please add a payment method to use T4/L4 GPU functions`). Add a card at modal.com/settings, then `modal deploy vllm_app.py`
+- Until deployed, exposed models are opt-in only (UI checkbox / `spec.models` override); default panel stays on the 3 shared endpoints so runs can't silently fail
+
 ### Open / next
 
-- [x] `modal deploy` — live at `https://ademarteau--automated-research-web.us-east.modal.run`
-- [x] Agent-generator sandbox fixes — verified working (24 candidates, returncode 0)
-- [x] Final showcase run with all fixes live
-- [ ] Stretch: dedicated endpoint hosting `philschmid/qwen-2.5-3b-r1-countdown` so the panel has a real "exposed" model and DiD is computable
-- [ ] Stretch: Futoshiki (needs SynLogic clone inside sandbox)
+- [x] Futoshiki via SynLogic-in-sandbox — working, real generator effect found (~0% on synlogic 4x4 vs ~100% on reasoning_gym — largely truncation-driven at effort=high; re-running at effort=low)
+- [ ] User: add payment method → then `modal deploy vllm_app.py` → run with exposed models → DiD live
+- [ ] Final showcase run with all fixes live
