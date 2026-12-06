@@ -13,13 +13,21 @@ import time
 import requests
 
 
-def _auth():
-    return f"{os.environ['MODAL_PROXY_TOKEN_ID']}.{os.environ['MODAL_PROXY_TOKEN_SECRET']}"
+def _headers(endpoint, affinity_key):
+    """Proxy endpoints authenticate with the Modal proxy token; self-hosted vLLM endpoints
+    (auth="bearer") with their own API key. The affinity header is a Model API feature only."""
+    if endpoint.get("auth") == "bearer":
+        return {"Authorization": f"Bearer {os.environ[endpoint['key_env']]}"}
+    h = {"Authorization": f"Bearer {os.environ['MODAL_PROXY_TOKEN_ID']}."
+                         f"{os.environ['MODAL_PROXY_TOKEN_SECRET']}"}
+    if affinity_key:
+        h["Modal-Routing-Affinity-Key"] = affinity_key
+    return h
 
 
 def chat(endpoint, messages, *, max_tokens=4096, temperature=None, top_p=None,
          reasoning_effort=None, affinity_key=None, timeout=600, retries=8):
-    """One chat completion against a shared endpoint. Returns the reassembled response dict."""
+    """One chat completion against an OpenAI-compatible endpoint, reassembled from SSE."""
     url = endpoint["url"].rstrip("/") + "/v1/chat/completions"
     body = {"model": endpoint["model"], "messages": messages,
             "max_tokens": max_tokens, "stream": True}
@@ -27,17 +35,15 @@ def chat(endpoint, messages, *, max_tokens=4096, temperature=None, top_p=None,
         body["temperature"] = temperature
     if top_p is not None:
         body["top_p"] = top_p
-    if reasoning_effort is not None:
+    if reasoning_effort is not None and endpoint.get("effort", True):
         body["reasoning_effort"] = reasoning_effort
-    headers = {"Authorization": f"Bearer {_auth()}"}
-    if affinity_key:
-        headers["Modal-Routing-Affinity-Key"] = affinity_key
+    headers = _headers(endpoint, affinity_key)
 
     delay = 1.0
     for attempt in range(retries):
         try:
             with requests.post(url, json=body, headers=headers, timeout=timeout, stream=True) as r:
-                if r.status_code == 429 or r.status_code >= 500:
+                if r.status_code == 429 or r.status_code >= 500 or r.status_code == 503:
                     raise _Retryable(float(r.headers.get("Retry-After") or delay))
                 r.raise_for_status()
                 return _reassemble(r)

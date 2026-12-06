@@ -14,8 +14,9 @@ image = (
     .pip_install("requests", "pandas", "numpy", "matplotlib", "pyarrow", "reasoning-gym",
                  "fastapi[standard]")
     .add_local_python_source("config", "items", "prompts", "parse", "verify", "solve",
-                             "gen_countdown", "modelapi", "analysis",
-                             "score_sandbox", "gen_driver")
+                             "gen_countdown", "gen_futoshiki", "modelapi", "analysis",
+                             "score_sandbox", "gen_driver", "synlogic_driver",
+                             "training_sets")
 )
 
 # The scoring environment is deliberately separate: verification runs in a throwaway
@@ -23,6 +24,11 @@ image = (
 # Modules are copied in at runtime from the caller's filesystem — local_file mounts
 # cannot be resolved from inside a running function.
 sandbox_image = modal.Image.debian_slim(python_version="3.11")
+
+# SynLogic is not on PyPI: its Futoshiki generator is cloned inside a Sandbox (untrusted
+# third-party code, same isolation story as agent-written generators).
+synlogic_sandbox_image = (modal.Image.debian_slim(python_version="3.11")
+                          .apt_install("git").pip_install("numpy"))
 
 
 def _seed_lab(sb, modules):
@@ -36,13 +42,14 @@ def _seed_lab(sb, modules):
 app = modal.App("automated-research")
 runs_volume = modal.Volume.from_name("research-runs", create_if_missing=True)
 proxy_secret = modal.Secret.from_name("modal-proxy-token")
+vllm_secret = modal.Secret.from_name("vllm-api-key")
 RUNS = "/runs"
 
 
 # ---------------------------------------------------------------- eval fan-out
 
 
-@app.function(image=image, secrets=[proxy_secret], timeout=3600)
+@app.function(image=image, secrets=[proxy_secret, vllm_secret], timeout=3600)
 def evaluate_model_jobs(model, jobs):
     """All eval calls for one model, run in one container with bounded concurrency.
 
@@ -143,6 +150,42 @@ def generate_in_sandbox(code, sizes, per_size, seed_base):
         except Exception:
             pass
         return {"candidates": candidates, "stdout": out, "stderr": err,
+                "returncode": p.returncode}
+    finally:
+        sb.terminate()
+
+
+@app.function(image=image, timeout=900)
+def synlogic_in_sandbox(cells, per_cell, seed_base):
+    """Clone SynLogic inside a Sandbox and generate Futoshiki candidates for the given cells.
+
+    cells: [{"size": int, "level": int}]. Returns {"candidates": [...], "returncode", ...};
+    failures are reported, not fatal — the run continues with the other generators.
+    """
+    import json
+
+    import config
+    import gen_futoshiki
+    import items as items_mod
+    import synlogic_driver
+
+    sb = modal.Sandbox.create("sleep", "infinity", app=app, image=synlogic_sandbox_image)
+    try:
+        _seed_lab(sb, [config, gen_futoshiki, items_mod, synlogic_driver])
+        spec = json.dumps({"repo": config.SYNLOGIC_REPO, "commit": config.SYNLOGIC_COMMIT,
+                           "cells": cells, "per_cell": per_cell, "seed_base": seed_base})
+        sb.filesystem.write_text(spec, "/work/spec.json")
+        p = sb.exec("python", "/lab/synlogic_driver.py", "/work/spec.json", "/work/candidates.jsonl")
+        p.wait()
+        out = p.stdout.read()
+        err = p.stderr.read()
+        candidates = []
+        try:
+            raw = sb.filesystem.read_text("/work/candidates.jsonl")
+            candidates = [json.loads(l) for l in raw.splitlines() if l.strip()]
+        except Exception:
+            pass
+        return {"candidates": candidates, "stdout": out[-1000:], "stderr": err[-1000:],
                 "returncode": p.returncode}
     finally:
         sb.terminate()
@@ -261,18 +304,24 @@ def _plan(claim, override):
     import config
 
     spec = dict(config.DEFAULT_SPEC)
+    planned = {}
+    task_choices = json.dumps(
+        {t: {"sizes": s["sizes"], "levels": s["levels"], "generators": s["generators"]}
+         for t, s in config.TASKS.items()})
     try:
         ep = config.MODEL_ENDPOINTS[config.AGENT_MODEL]
         prompt = (
-            "You are planning a benchmark-contamination experiment. Given a research claim, output "
-            "a JSON object with keys: sizes (list of ints from [3,4,5,6], the Countdown number "
-            "counts; the training range is 3-4), generators (subset of [\"tinyzero\",\"reasoning_gym\"]), "
-            "prompt_versions (subset of [\"native\",\"canonical\"]), items_per_cell (int 4-20), "
-            "samples (int 1-4), max_tokens (int), reasoning_effort (one of none/low/high), "
-            "hypothesis (one sentence), and optionally generator_code (Python source defining "
-            "draw(size, rng) -> (numbers:list[int], target:int), a novel Countdown-style generator "
-            "to use as an additional away distribution). Claim: " + claim +
-            "\nReturn only JSON."
+            "You are planning a benchmark-contamination experiment. Given a research claim, pick "
+            "the task it is about and output a JSON object with keys: task (one of "
+            f"{list(config.TASKS)}; countdown = arithmetic puzzles combining a list of numbers "
+            "into a target, training range 3-4 numbers; futoshiki = Latin-square inequality "
+            "puzzles, training range 4x4), sizes, levels, generators, prompt_versions (subset of "
+            "[\"native\",\"canonical\"]), items_per_cell (int 4-20), samples (int 1-4), max_tokens "
+            "(int), reasoning_effort (one of none/low/high), hypothesis (one sentence). Allowed "
+            "values per task: " + task_choices + ". For task=countdown you may also emit "
+            "generator_code (Python source defining draw(size, rng) -> (numbers:list[int], "
+            "target:int), a novel Countdown-style generator to add as an extra away distribution). "
+            "Claim: " + claim + "\nReturn only JSON."
         )
         resp = modelapi.chat(ep, [{"role": "user", "content": prompt}],
                              max_tokens=4096, reasoning_effort="low",
@@ -280,8 +329,8 @@ def _plan(claim, override):
         text = resp["choices"][0]["message"]["content"]
         body = text[text.index("{"):text.rindex("}") + 1]
         planned = json.loads(body)
-        for k in ("sizes", "generators", "prompt_versions", "items_per_cell", "samples",
-                  "max_tokens", "reasoning_effort", "generator_code"):
+        for k in ("task", "sizes", "levels", "generators", "prompt_versions", "items_per_cell",
+                  "samples", "max_tokens", "reasoning_effort", "generator_code"):
             if k in planned and planned[k] is not None:
                 spec[k] = planned[k]
         spec["hypothesis"] = planned.get("hypothesis", claim)
@@ -292,6 +341,23 @@ def _plan(claim, override):
     # Explicit caller overrides beat both defaults and the plan.
     if override:
         spec.update({k: v for k, v in override.items() if v is not None})
+    chosen = set(planned) | set(override or {})
+
+    # Clamp every field to the task's legal values. A field the planner/caller never picked
+    # (e.g. countdown's defaults carried into a futoshiki run) resets to the task defaults.
+    if spec.get("task") not in config.TASKS:
+        spec["task"] = config.DEFAULT_SPEC["task"]
+    tspec = config.TASKS[spec["task"]]
+    for k, legal in (("sizes", tspec["sizes"]), ("levels", tspec["levels"]),
+                     ("generators", tspec["generators"])):
+        vals = [v for v in spec.get(k, []) if v in legal]
+        if not vals or (spec["task"] != config.DEFAULT_SPEC["task"] and k not in chosen):
+            vals = list(legal)
+        spec[k] = vals
+    spec["prompt_versions"] = [p for p in spec.get("prompt_versions", ["native"])
+                               if p in ("native", "canonical")] or ["native", "canonical"]
+    if spec["task"] != "countdown":
+        spec.pop("generator_code", None)
 
     lim = config.SPEC_LIMITS
     spec["items_per_cell"] = max(2, min(int(spec["items_per_cell"]), lim["items_per_cell"]))
@@ -299,7 +365,6 @@ def _plan(claim, override):
     spec["max_tokens"] = max(4096, int(spec["max_tokens"]))  # reasoning models need headroom
     spec["models"] = [m for m in spec.get("models", config.DEFAULT_SPEC["models"])
                       if m in config.MODEL_ENDPOINTS][:lim["models"]]
-    spec["sizes"] = [s for s in spec["sizes"] if s in config.TASKS["countdown"]["sizes"]]
     cells = len(spec["sizes"]) * len(spec["levels"]) * len(spec["generators"])
     while cells > lim["cells"]:
         spec["sizes"] = spec["sizes"][:-1]
@@ -307,79 +372,113 @@ def _plan(claim, override):
     return spec
 
 
-def _training_hashes(cache_dir):
-    """Canonical hashes of every row in the Countdown training set; cached on the Volume."""
-    import json
-    from pathlib import Path
-
-    import pandas as pd
-    import requests
-
+def _accept(task, gen, raw, size, level, seed, train_hashes, seen, meta):
+    """One candidate item through the contamination and solvability gates (mirrors the harness's
+    make_one). Returns a built item or None; rejection reasons are counted in meta."""
     import config
     import items as items_mod
+    import prompts
+    import solve
 
-    Path(cache_dir).mkdir(parents=True, exist_ok=True)
-    cache = Path(cache_dir) / "countdown_train_hashes.json"
-    if cache.exists():
-        return set(json.loads(cache.read_text()))
-    pq = Path(cache_dir) / "countdown_train.parquet"
-    if not pq.exists():
-        r = requests.get(config.TRAINING_SET_URL, timeout=300)
-        r.raise_for_status()
-        pq.write_bytes(r.content)
-    df = pd.read_parquet(pq)
-    numcol = "nums" if "nums" in df.columns else "numbers"
-    hashes = {items_mod.canonical_hash("countdown",
-              items_mod.canonical_countdown(list(row[numcol]), row["target"]))
-              for _, row in df.iterrows()}
-    cache.write_text(json.dumps(sorted(hashes)))
-    return hashes
+    puzzle = raw["puzzle"]
+    if items_mod.canonical_hash(task, puzzle) in train_hashes:
+        meta["dropped_in_training_set"] += 1
+        return None
+    answer, n_solutions, solution = raw["answer"], None, None
+    if task == "futoshiki":
+        n_solutions, solution = solve.solve_futoshiki(puzzle, limit=2)
+        if n_solutions == 0:
+            meta["unsolvable"] += 1
+            return None
+        if config.FUTOSHIKI_REQUIRE_UNIQUE and n_solutions > 1:
+            meta["not_unique"] = meta.get("not_unique", 0) + 1
+            return None
+    it = items_mod.make_item(
+        task=task, generator=gen, commit=raw["commit"], size=size, level=level,
+        native_params=raw["native_params"], seed=seed, purpose="eval", puzzle=puzzle,
+        answer=answer, answer_source="generator", native_text=raw["native_text"],
+        native=raw["native"], n_solutions=n_solutions)
+    if it["id"] in seen:
+        return None
+    if answer is None or not solve.reference_passes(it):
+        it["reference_note"] = "reference_missing" if answer is None else "reference_failed"
+        if task == "futoshiki":
+            it["answer"] = solution
+        else:
+            it["answer"] = solve.solve_countdown(puzzle["numbers"], puzzle["target"])
+            if it["answer"] is None:
+                meta["unsolvable"] += 1
+                return None
+        it["answer_source"] = "solver"
+        if not solve.reference_passes(it):
+            meta["unsolvable"] += 1
+            return None   # a solver answer failing our own checker means a bug upstream
+    seen.add(it["id"])
+    return prompts.build_prompts(it)
+
+
+def _draw_cell(task, gen, size, level, spec, train_hashes, seen, meta):
+    """In-process draws for one cell until items_per_cell pass the gates."""
+    if task == "countdown":
+        import gen_countdown as adapter
+    else:
+        import gen_futoshiki as adapter
+    out, seed = [], spec["seed_base"]
+    attempts = 0
+    while len(out) < spec["items_per_cell"] and attempts < spec["items_per_cell"] * 20:
+        seed += 1
+        attempts += 1
+        try:
+            raw = adapter.generate(gen, size, level, seed)
+        except Exception:
+            meta["generator_errors"] = meta.get("generator_errors", 0) + 1
+            continue
+        it = _accept(task, gen, raw, size, level, seed, train_hashes, seen, meta)
+        if it is not None:
+            out.append(it)
+    return out
 
 
 def _generate_items(spec):
     """Build eval items for every cell x generator; drop anything matching the training set."""
     import config
-    import gen_countdown
     import items as items_mod
-    import prompts
-    import solve
+    import training_sets
 
     task = spec["task"]
-    train_hashes = _training_hashes(RUNS + "/cache")
+    train_hashes = training_sets.training_hashes(task, RUNS + "/cache")
     runs_volume.commit()
 
     made_items, meta = [], {"dropped_in_training_set": 0, "unsolvable": 0, "agent_generator": None}
     seen = set()
+    synlogic_cells = []
     for size in spec["sizes"]:
         for level in spec["levels"]:
             for gen in spec["generators"]:
-                count, seed = 0, spec["seed_base"]
-                while count < spec["items_per_cell"]:
-                    raw = gen_countdown.generate(gen, size, level, seed)
-                    seed += 1
-                    puzzle = raw["puzzle"]
-                    if items_mod.canonical_hash(task, puzzle) in train_hashes:
-                        meta["dropped_in_training_set"] += 1
-                        continue
-                    answer = raw["answer"] or solve.solve_countdown(puzzle["numbers"], puzzle["target"])
-                    if answer is None:
-                        meta["unsolvable"] += 1
-                        continue
-                    it = items_mod.make_item(
-                        task=task, generator=gen, commit=raw["commit"], size=size, level=level,
-                        native_params=raw["native_params"], seed=seed, purpose="eval",
-                        puzzle=puzzle, answer=answer,
-                        answer_source="generator" if raw["answer"] else "solver",
-                        native_text=raw["native_text"], native=raw["native"])
-                    if it["id"] in seen:
-                        continue
-                    seen.add(it["id"])
-                    made_items.append(prompts.build_prompts(it))
-                    count += 1
+                if gen == "synlogic":   # not pip-installable: cloned inside a Sandbox
+                    synlogic_cells.append({"size": size, "level": level})
+                    continue
+                made_items += _draw_cell(task, gen, size, level, spec, train_hashes, seen, meta)
 
-    if spec.get("generator_code"):
+    if synlogic_cells:
+        meta["synlogic_sandbox"] = _synlogic_items(spec, synlogic_cells, train_hashes,
+                                                   seen, meta, made_items)
+    if spec.get("generator_code") and task == "countdown":
         meta["agent_generator"] = _agent_items(spec, train_hashes, made_items, seen)
     return made_items, meta
+
+
+def _synlogic_items(spec, cells, train_hashes, seen, meta, made_items):
+    """Sandbox-run the SynLogic Futoshiki generator; admit passing puzzles under 'synlogic'."""
+    res = synlogic_in_sandbox.remote(cells, spec["items_per_cell"], spec["seed_base"] + 555_000)
+    smeta = {"returncode": res["returncode"], "stderr": res["stderr"][-500:],
+             "stdout": res["stdout"][-500:], "candidates": len(res["candidates"])}
+    for cand in res["candidates"]:
+        it = _accept("futoshiki", "synlogic", cand, cand["size"], cand["level"], cand["seed"],
+                     train_hashes, seen, meta)
+        if it is not None:
+            made_items.append(it)
+    return smeta
 
 
 def _agent_items(spec, train_hashes, made_items, seen):
@@ -455,7 +554,7 @@ def _plots(cells, run_dir):
                 ax.axvspan(min(in_sizes) - 0.5, max(in_sizes) + 0.5, color="grey", alpha=0.15,
                            label="training range B")
             ax.set_title(f"{side}: {spec['home'] if side == 'home' else 'away generators'}")
-            ax.set_xlabel("number count")
+            ax.set_xlabel(spec["size_label"])
             ax.set_xticks(spec["sizes"])
             ax.set_ylim(-0.02, 1.02)
             ax.grid(alpha=0.3)
@@ -515,18 +614,32 @@ INDEX_HTML = """<!doctype html><meta charset="utf-8"><title>Automated Contaminat
 textarea{width:100%;height:5rem}button{padding:.5rem 1rem}pre{white-space:pre-wrap;
 background:#f6f6f6;padding:1rem}img{max-width:100%}#st{color:#666}</style>
 <h1>Automated Contamination Lab</h1>
-<p>State a claim about benchmark contamination. The pipeline plans a Countdown experiment,
-generates contamination-checked items, evaluates the model panel via Modal Model APIs,
-verifies answers in a Sandbox, bootstraps the stats and writes a report.</p>
+<p>State a claim about benchmark contamination. The pipeline plans the experiment, generates
+contamination-checked items (Countdown or Futoshiki — including the SynLogic generator cloned
+inside a Sandbox), evaluates the panel through Modal Model APIs plus two self-hosted "exposed"
+models on GPUs, verifies answers in a Sandbox, bootstraps the stats and writes a report with a
+methods audit.</p>
 <textarea id="c">Models that trained on Countdown-style puzzles show inflated puzzle-benchmark scores.</textarea>
-<br><button onclick="go()">Run experiment</button> <span id="st"></span>
+<br>Task: <select id="t"><option value="">let the planner decide</option>
+<option value="countdown">countdown</option><option value="futoshiki">futoshiki</option></select>
+<label><input type="checkbox" id="x"> include self-hosted exposed models (GPU)</label>
+<button onclick="go()">Run experiment</button> <span id="st"></span>
 <div id="out"></div>
 <script>
 let timer;
 async function go(){
   document.getElementById('st').textContent='starting...';
+  let body={claim:document.getElementById('c').value};
+  let t=document.getElementById('t').value;
+  if(t||document.getElementById('x').checked){
+    body.spec={};
+    if(t) body.spec.task=t;
+    if(document.getElementById('x').checked)
+      body.spec.models=['deepseek-v41-flash','glm-53-flash','inkling-2-small',
+                        'countdown-rl-3b','synlogic-7b'];
+  }
   let r = await fetch('/runs',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({claim:document.getElementById('c').value})});
+    body:JSON.stringify(body)});
   let {run_id} = await r.json();
   timer = setInterval(()=>poll(run_id),5000); poll(run_id);
 }
@@ -539,7 +652,7 @@ async function poll(id){
       let aud = await (await fetch('/runs/'+id+'/files/audit.md')).text();
       document.getElementById('out').innerHTML =
         '<pre>'+rep+'\\n\\n--- Methods audit ---\\n\\n'+aud+'</pre>'+
-        ['plot_countdown_native.png','plot_countdown_canonical.png'].map(f=>
+        (s.files||[]).filter(f=>f.startsWith('plot_')).map(f=>
           '<img src="/runs/'+id+'/files/'+f+'">').join('');
     }
   }

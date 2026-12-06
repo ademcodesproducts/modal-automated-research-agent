@@ -8,7 +8,9 @@
       "Exec(cat)",
       "Exec(mkdir)",
       "Exec(git add)",
-      "Exec(mv)"
+      "Exec(mv)",
+      "Exec(venv/Scripts/modal secret)",
+      "Exec(git commit)"
     ]
   }
 }
