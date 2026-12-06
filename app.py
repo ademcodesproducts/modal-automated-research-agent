@@ -616,35 +616,60 @@ def _report(claim, spec, stats, gen_meta, run_dir):
 INDEX_HTML = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Automated Contamination Lab</title>
 <style>
-:root{--bg:#0b0d0c;--card:#121614;--line:#1f2521;--txt:#e9ece8;--mut:#8a948d;--acc:#7fee64;--err:#ff6b6b}
+:root{--bg:#0b0d0c;--card:#121614;--line:#1f2521;--txt:#e9ece8;--mut:#8a948d;
+  --acc:#7fee64;--acc-dim:#3a5a33;--err:#ff6b6b}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--txt);font:15px/1.55 -apple-system,'Segoe UI',Inter,Roboto,sans-serif;
   margin:0;padding:28px 16px 64px}
-.wrap{max-width:880px;margin:0 auto}
-header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--acc)}
-h1{font-size:15px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;margin:0}
-.sub{color:var(--mut);font-size:13px;margin-bottom:22px}
+.wrap{max-width:920px;margin:0 auto}
+.hero{margin-bottom:26px}
+.hero h1{font-size:26px;font-weight:700;margin:0 0 8px;letter-spacing:-.01em}
+.hero p{color:var(--mut);font-size:15px;max-width:640px;margin:0}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--acc);margin-right:8px}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:18px 0 22px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 10px;
+  text-align:center;position:relative;transition:border-color .3s}
+.step .n{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);color:var(--mut);
+  display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;margin-bottom:7px}
+.step .t{font-size:12px;font-weight:600;margin-bottom:3px}
+.step .d{font-size:10.5px;color:var(--mut);line-height:1.35}
+.step.done{border-color:var(--acc-dim)}
+.step.done .n{background:var(--acc);border-color:var(--acc);color:#0b0d0c}
+.step.live{border-color:var(--acc)}
+.step.live .n{border-color:var(--acc);color:var(--acc)}
+.step.err{border-color:var(--err)}.step.err .n{border-color:var(--err);color:var(--err)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
-textarea{width:100%;height:72px;background:var(--bg);border:1px solid var(--line);border-radius:10px;
+textarea{width:100%;height:80px;background:var(--bg);border:1px solid var(--line);border-radius:10px;
   color:var(--txt);padding:12px;font:inherit;resize:vertical}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
 select{background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:7px 10px;font:inherit}
 label.chk{color:var(--mut);font-size:13px;display:flex;gap:6px;align-items:center}
-button{background:var(--acc);color:#0b0d0c;border:0;border-radius:999px;padding:9px 20px;font:600 14px inherit;
-  cursor:pointer;margin-left:auto}
+button{background:var(--acc);color:#0b0d0c;border:0;border-radius:999px;padding:10px 22px;
+  font:600 14px inherit;cursor:pointer;margin-left:auto}
 button:hover{filter:brightness(1.08)}
-#st{color:var(--mut);font-size:13px;margin-left:4px}
-#stages{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:4px 12px;font-size:12px}
-.chip.done{background:var(--acc);border-color:var(--acc);color:#0b0d0c}
-.chip.live{border-color:var(--acc);color:var(--acc)}
-.chip.err{border-color:var(--err);color:var(--err)}
-.stats{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
-.stat{flex:1;min-width:110px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
-.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+#st{color:var(--mut);font-size:13.5px;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
 .stat span{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.bars{margin-top:6px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 52px;gap:10px;align-items:center;
+  padding:5px 0;font-size:12.5px}
+.bar-row .m{color:var(--mut);font-family:ui-monospace,monospace;font-size:11.5px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.track{height:14px;background:var(--bg);border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.fill{height:100%;background:var(--acc);border-radius:6px 0 0 6px;transition:width .8s ease}
+.fill.exp{background:#58c7ff}
+.bar-v{text-align:right;font-variant-numeric:tabular-nums;font-size:12px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.vs h4{margin:2px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--mut)}
+.vs h4 b{color:var(--txt)}
 h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:26px 0 10px;font-weight:600}
+details.card{padding:0}
+details.card summary{padding:16px 18px;cursor:pointer;font-weight:600;font-size:14px;list-style:none}
+details.card summary:before{content:'+ ';color:var(--acc)}
+details.card[open] summary:before{content:'– '}
+details.card .body{padding:0 18px 16px}
 .md h1{font-size:19px}.md h2{font-size:16px;margin:18px 0 8px;text-transform:none;letter-spacing:0;color:var(--txt)}
 .md h3{font-size:14px;margin:14px 0 6px}
 .md p{margin:8px 0}.md ul{margin:6px 0;padding-left:20px}.md li{margin:3px 0}
@@ -652,7 +677,6 @@ h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);
 .md table{border-collapse:collapse;margin:10px 0;font-size:13px;font-variant-numeric:tabular-nums}
 .md td{border:1px solid var(--line);padding:5px 10px}
 .md tr:first-child td{color:var(--acc);font-weight:600}
-.md blockquote{border-left:2px solid var(--acc);margin:10px 0;padding:2px 12px;color:var(--mut)}
 img{max-width:100%;border-radius:10px;margin:8px 0}
 .run{display:flex;gap:10px;align-items:baseline;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
 .run:hover{background:#151a17}
@@ -661,31 +685,53 @@ img{max-width:100%;border-radius:10px;margin:8px 0}
 .pill.done{border-color:var(--acc);color:var(--acc)}
 .pill.error{border-color:var(--err);color:var(--err)}
 .run .c{color:var(--mut);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+@media(max-width:760px){.steps{grid-template-columns:repeat(3,1fr)}.vs{grid-template-columns:1fr}}
 </style>
 <div class="wrap">
-<header><span class="dot"></span><h1>Automated Contamination Lab</h1></header>
-<div class="sub">Claim in → experiment designed, items generated and deduplicated against the real
-training set, models evaluated in parallel, answers verified in sandboxes, stats bootstrapped —
-report + methods audit out.</div>
+<div class="hero">
+<h1><span class="dot"></span>Automated Contamination Lab</h1>
+<p>Type a claim about whether a model's benchmark score is real. An agent plans the experiment,
+generates fresh test puzzles (deduplicated against the actual training data), runs a panel of
+models in parallel, checks every answer, and hands you a report — with statistics, not vibes.</p>
+</div>
+
+<div class="steps" id="steps"></div>
 
 <div class="card">
-<textarea id="c">Models that trained on Countdown-style puzzles show inflated puzzle-benchmark scores.</textarea>
+<textarea id="c" placeholder="Your claim…">Models that trained on Countdown-style puzzles show inflated puzzle-benchmark scores.</textarea>
 <div class="row">
 <select id="t"><option value="">planner picks the task</option>
-<option value="countdown">countdown</option><option value="futoshiki">futoshiki</option></select>
-<label class="chk"><input type="checkbox" id="x"> include self-hosted exposed models (GPU)</label>
+<option value="countdown">countdown (arithmetic)</option><option value="futoshiki">futoshiki (grid puzzle)</option></select>
+<label class="chk"><input type="checkbox" id="x"> include models that trained on the task (GPU)</label>
 <button onclick="go()">Run experiment</button>
-</div></div>
+</div><div id="st"></div></div>
 
-<div class="card"><div id="stages"></div><div id="st"></div><div class="stats" id="stats"></div></div>
+<div id="glance"></div>
 
-<div id="out"></div>
+<details class="card" id="repwrap" style="display:none">
+<summary>Full report + methods audit</summary>
+<div class="body"><div class="md" id="rep"></div><h2>Methods audit</h2><div class="md" id="aud"></div>
+<h2>Plots</h2><div id="plots"></div></div>
+</details>
+
 <h2>Recent runs</h2><div class="card" id="runs"></div>
 </div>
 <script>
-const ORDER=['plan','generate','evaluate','verify','analyze','report'];
+const STAGES=[
+ ['Plan','An LLM designs the experiment: which task, sizes, generators, budget'],
+ ['Generate','Fresh puzzles are drawn from each generator; anything matching the real training set is dropped'],
+ ['Evaluate','Every model answers every puzzle — hundreds of parallel calls through Modal'],
+ ['Verify','Each answer is parsed and checked inside a disposable sandbox'],
+ ['Analyze','Bootstrap statistics: accuracy per item set, generator gap, ranking flips'],
+ ['Report','A second agent writes the report — and a critic audits the methods']];
 const MAP={planning:0,planned:0,generating:1,generated:1,evaluating:2,evaluated:2,
   verifying:3,verified:3,analyzing:4,analyzed:4,reporting:5,done:6,error:-1};
+const EXPLAIN={planning:'The agent is designing the experiment…',
+ generating:'Drawing puzzles and filtering out anything from the training set…',
+ evaluating:'Models are answering — hundreds of parallel calls…',
+ verifying:'Parsing and checking answers in a sandbox…',
+ analyzing:'Bootstrapping the statistics…',
+ reporting:'Writing the report and the methods audit…'};
 let timer=null;
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function md(t){
@@ -706,35 +752,54 @@ function md(t){
       out+='<li>'+inline(m[1])+'</li>';continue;}
     if(m=ln.match(/^\\s*\\d+\\.\\s+(.*)/)){if(!inL){out+='<ul>';inL=true;}
       out+='<li>'+inline(m[1])+'</li>';continue;}
-    if(ln.startsWith('&gt;')){out+='<blockquote>'+inline(ln.slice(4))+'</blockquote>';continue;}
     if(inL){out+='</ul>';inL=false;}
     if(ln.trim()==='')continue;
     out+='<p>'+inline(ln)+'</p>';}
   if(inT)out+='</table>';if(inL)out+='</ul>';return out;}
-function stageHtml(s){
-  let cur=s.stage,i;
-  if(cur==='error'){
+function stepsHtml(s){
+  let cur=s?s.stage:null,i=cur!=null&&MAP[cur]!==undefined?MAP[cur]:-1,err=cur==='error';
+  if(err){
     const evs=(s.events||[]).filter(e=>e.stage!=='error');
     const last=evs.length?evs[evs.length-1].stage:'planning';
-    i=MAP[last]!==undefined?MAP[last]:0;
-    return ORDER.map((n,j)=>'<span class="chip'+(j<i?' done':j===i?' err':'')+
-      '">'+n+'</span>').join('');}
-  i=MAP[cur]!==undefined?MAP[cur]:0;
-  return ORDER.map((n,j)=>{
-    let cls='chip';
-    if(j<i||cur==='done')cls+=' done';
+    i=MAP[last]!==undefined?MAP[last]:0;}
+  return STAGES.map((st,j)=>{
+    let cls='step';
+    if(err){if(j<i)cls+=' done';else if(j===i)cls+=' err';}
+    else if(i>-1&&(j<i||cur==='done'))cls+=' done';
     else if(j===i)cls+=' live';
-    return '<span class="'+cls+'">'+n+'</span>';}).join('');}
+    return '<div class="'+cls+'"><div class="n">'+(j+1)+'</div><div class="t">'+st[0]+
+      '</div><div class="d">'+st[1]+'</div></div>';}).join('');}
+function bars(rows){
+  const mx=1;
+  return rows.map(r=>'<div class="bar-row"><span class="m">'+r.model+
+    (r.role==='exposed'?' ●':'' )+'</span><div class="track"><div class="fill'+
+    (r.role==='exposed'?' exp':'')+'" style="width:'+Math.round(r.acc*100)+'%"></div></div>'+
+    '<span class="bar-v">'+Math.round(r.acc*100)+'%</span></div>').join('');}
+function glanceHtml(s){
+  const res=s.results||{};let html='';
+  for(const key of Object.keys(res)){
+    const r=res[key],sets=r.sets||[];
+    const g1=sets.filter(x=>x.set==='G1'),gold=sets.filter(x=>x.set==='gold');
+    if(!g1.length||!gold.length)continue;
+    const flips=(r.ranking_flips||[]).length;
+    const did=(r.did||[]).map(d=>'<div class="stat"><b>'+d.verdict.slice(0,18)+'</b><span>DiD: '+
+      esc(d.exposed)+' vs '+esc(d.versus)+'</span></div>').join('');
+    html+='<h2>Results at a glance · '+esc(key)+'</h2><div class="card"><div class="vs">'+
+      '<div><h4>what a static benchmark sees (G1)</h4>'+bars(g1)+'</div>'+
+      '<div><h4>held-out items (gold)</h4>'+bars(gold)+'</div></div>'+
+      '<div class="stats"><div class="stat"><b>'+flips+'</b><span>ranking flips</span></div>'+did+
+      '</div></div>';}
+  return html;}
 async function loadRuns(){
   const rs=await (await fetch('/runs')).json();
   document.getElementById('runs').innerHTML=rs.map(r=>
     '<div class="run" onclick="watch(\\''+r.run_id+'\\')"><span class="id">'+r.run_id+
-    '</span><span class="pill">'+ (r.task||'—')+'</span>'+
+    '</span><span class="pill">'+(r.task||'—')+'</span>'+
     '<span class="pill '+r.stage+'">'+r.stage+'</span><span class="c">'+esc(r.claim)+
     '</span></div>').join('')||'<span style="color:var(--mut)">no runs yet</span>';}
 async function go(){
-  clearInterval(timer);
-  document.getElementById('out').innerHTML='';
+  clearInterval(timer);document.getElementById('glance').innerHTML='';
+  document.getElementById('repwrap').style.display='none';
   document.getElementById('st').textContent='starting…';
   const body={claim:document.getElementById('c').value};
   const t=document.getElementById('t').value;
@@ -750,23 +815,21 @@ function watch(id){clearInterval(timer);poll(id);timer=setInterval(()=>poll(id),
 async function poll(id){
   const s=await (await fetch('/runs/'+id)).json();
   if(s.error&&!s.stage){return;}
-  document.getElementById('stages').innerHTML=stageHtml(s);
-  document.getElementById('st').textContent='run '+id+' · '+s.stage+
-    (s.error?' — '+s.error:'');
-  document.getElementById('stats').innerHTML=
-    [['items',s.n_items],['responses',s.n_responses],['scored',s.n_scored]]
-    .filter(x=>x[1]!=null).map(x=>'<div class="stat"><b>'+x[1]+'</b><span>'+x[0]+
-    '</span></div>').join('');
+  document.getElementById('steps').innerHTML=stepsHtml(s);
+  document.getElementById('st').textContent=
+    (EXPLAIN[s.stage]||('run '+id+' · '+s.stage))+(s.error?' — '+s.error:'');
   if(s.stage==='done'||s.stage==='error'){clearInterval(timer);loadRuns();
     if(s.stage==='done'){
+      document.getElementById('glance').innerHTML=glanceHtml(s);
       const rep=await (await fetch('/runs/'+id+'/files/report.md')).text();
       const aud=await (await fetch('/runs/'+id+'/files/audit.md')).text();
-      document.getElementById('out').innerHTML=
-        '<div class="card md">'+md(rep)+'</div>'+
-        '<h2>Methods audit</h2><div class="card md">'+md(aud)+'</div>'+
-        '<h2>Plots</h2><div class="card">'+
+      document.getElementById('rep').innerHTML=md(rep);
+      document.getElementById('aud').innerHTML=md(aud);
+      document.getElementById('plots').innerHTML=
         (s.files||[]).filter(f=>f.startsWith('plot_')).map(f=>
-          '<img src="/runs/'+id+'/files/'+f+'">').join('')+'</div>';}}}
+          '<img src="/runs/'+id+'/files/'+f+'">').join('');
+      document.getElementById('repwrap').style.display='block';}}}
+document.getElementById('steps').innerHTML=stepsHtml(null);
 loadRuns();
 </script>"""
 
