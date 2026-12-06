@@ -20,9 +20,9 @@ import solve
 
 def main(spec_path, gen_path, out_path):
     spec = json.loads(open(spec_path).read())
-    loader = importlib.util.spec_from_file_location("agent_gen", gen_path)
-    mod = importlib.util.module_from_spec(loader)
-    loader.exec_module(mod)
+    mod_spec = importlib.util.spec_from_file_location("agent_gen", gen_path)
+    mod = importlib.util.module_from_spec(mod_spec)
+    mod_spec.loader.exec_module(mod)
 
     n_written = 0
     with open(out_path, "w", encoding="utf-8") as out:

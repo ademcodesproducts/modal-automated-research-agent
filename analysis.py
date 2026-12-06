@@ -95,9 +95,15 @@ def verdict(point, ci95, ci90, margin):
     return "inconclusive"
 
 
+def role_of(model, task):
+    """A model's role on this task: 'exposed' only on its home distribution, else broad."""
+    ep = config.MODEL_ENDPOINTS.get(model, {})
+    return (ep.get("roles") or {}).get(task) or ep.get("role", "?")
+
+
 def analyze_subset(sub, task, reps, rng, margin):
     models = sorted(sub["model"].unique())
-    roles = {m: config.MODEL_ENDPOINTS.get(m, {}).get("role", "?") for m in models}
+    roles = {m: role_of(m, task) for m in models}
     mats = cell_matrices(sub, models)
     point, boot = bootstrap_cell_means(mats, reps, rng)
     sets = item_sets(task, list(mats))
@@ -148,7 +154,7 @@ def run(scored_rows, reps=None, seed=0):
     reps = reps or config.BOOTSTRAP_REPS
     df = pd.DataFrame(scored_rows)
     home_map = {t: s["home"] for t, s in config.TASKS.items()}
-    df["role"] = df["model"].map(lambda m: config.MODEL_ENDPOINTS.get(m, {}).get("role", "?"))
+    df["role"] = df.apply(lambda r: role_of(r["model"], r["task"]), axis=1)
     df["home_away"] = df.apply(lambda r: "home" if r["generator"] == home_map.get(r["task"]) else "away", axis=1)
 
     items_df = item_level(df)

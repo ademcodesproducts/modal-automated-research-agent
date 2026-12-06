@@ -1,0 +1,5 @@
+**Methods audit**
+
+1. **No exposed model / construct-validity threat.** The panel contains only three “broad” models (`deepseek-v41-flash`, `glm-53-flash`, `inkling-2-small`); none is identified as Countdown-trained or as having a known contamination dose, and there is no matched unexposed control. The `native`/`canonical` prompts and `G1/G2/G4/gold` set labels are not sufficiently defined to verify that the claimed in-distribution vs out-of-distribution contrast is actually being tested. Without an exposed-vs-control contrast, an OOD drop cannot be attributed to training contamination.
+
+2. **Severe power and inference limitations.** Each cell has only 6 items, 1 sample, low reasoning effort, and 4096 max tokens; G1/G2 have only 2 cells, G4 has 8, and gold has 10. The reported generator gaps all have confidence intervals covering zero, `did` is empty, and ranking flips are unstable (bootstrap swap shares 0.62 and 0.
