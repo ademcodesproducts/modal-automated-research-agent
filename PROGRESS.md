@@ -35,10 +35,16 @@ Observed so far:
 - Sandbox images can't use `add_local_file` from inside a running function → modules copied at runtime via `filesystem.write_text`
 - Caller overrides now beat the planner's spec; `max_tokens` floored at 4096
 
+### First full runs (working)
+
+- Run `961b8c6906e1` (planner-chosen spec, reasoning_effort=high): 128 items / 1024 scored; DeepSeek batch hit the 1800s timeout → raised to 3600 + workers 6. Report honest: flagged no exposed model, empty DiD.
+- Run `731b10c7d4d6` (lean spec, low effort): **all stages clean in ~3.5 min** — 48 items, 288 calls, 3 models scored, real accuracy tables + methods audit. Agent generator still failed on a `spec_from_file_location` misuse → fixed.
+- Web endpoint verified: UI at `/`, status polling works, artifacts served from the Volume.
+
 ### Open / next
 
-- [ ] Agent-generator sandbox needs `verify.py` seeded too (fix committed; next run picks it up)
-- [ ] `modal deploy` for a stable endpoint URL (dev URL only lives during `modal run`)
-- [ ] Full-size run + report/audit review
+- [x] `modal deploy` — live at `https://ademarteau--automated-research-web.us-east.modal.run`
+- [x] Agent-generator sandbox fixes (`verify` seed + importlib misuse) — committed; next run should yield real candidates
+- [ ] Final showcase run with all fixes live
 - [ ] Stretch: dedicated endpoint hosting `philschmid/qwen-2.5-3b-r1-countdown` so the panel has a real "exposed" model and DiD is computable
 - [ ] Stretch: Futoshiki (needs SynLogic clone inside sandbox)
