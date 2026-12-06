@@ -629,8 +629,17 @@ methods audit.</p>
 <label><input type="checkbox" id="x"> include self-hosted exposed models (GPU)</label>
 <button onclick="go()">Run experiment</button> <span id="st"></span>
 <div id="out"></div>
+<h2>Recent runs</h2><div id="runs"></div>
 <script>
 let timer;
+async function loadRuns(){
+  let rs = await (await fetch('/runs')).json();
+  document.getElementById('runs').innerHTML = rs.map(r=>
+    '<div><a href="#" onclick="poll(\''+r.run_id+'\');timer=setInterval(()=>poll(\''+
+    r.run_id+'\'),5000);return false">'+r.run_id+'</a> '+(r.task||'')+' — '+r.stage+
+    ' — <small>'+r.claim+'</small></div>').join('');
+}
+loadRuns();
 async function go(){
   document.getElementById('st').textContent='starting...';
   let body={claim:document.getElementById('c').value};
@@ -686,6 +695,21 @@ def web():
         claim = (payload or {}).get("claim") or "Is benchmark accuracy on Countdown inflated?"
         run_experiment.spawn(run_id, claim, (payload or {}).get("spec"))
         return {"run_id": run_id}
+
+    @api.get("/runs")
+    def list_runs():
+        runs_volume.reload()
+        base = Path(RUNS)
+        out = []
+        for d in sorted((p for p in base.iterdir() if p.is_dir() and p.name != "cache"),
+                        key=lambda p: p.stat().st_mtime, reverse=True)[:50]:
+            st = d / "status.json"
+            if st.exists():
+                s = json.loads(st.read_text())
+                out.append({"run_id": d.name, "stage": s.get("stage"),
+                            "claim": (s.get("claim") or "")[:80],
+                            "task": (s.get("spec") or {}).get("task")})
+        return out
 
     @api.get("/runs/{run_id}")
     def status(run_id: str):
