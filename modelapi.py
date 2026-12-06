@@ -65,10 +65,13 @@ def _reassemble(r):
     content, reasoning, finish = [], [], None
     usage = {}
     resp_id, model = None, None
-    for raw in r.iter_lines(decode_unicode=True):
-        if not raw or not raw.startswith("data:"):
+    for raw in r.iter_lines():
+        if not raw:
             continue
-        data = raw[5:].strip()
+        line = raw.decode("utf-8", errors="replace")  # never trust response charset guessing
+        if not line.startswith("data:"):
+            continue
+        data = line[5:].strip()
         if data == "[DONE]":
             break
         chunk = json.loads(data)

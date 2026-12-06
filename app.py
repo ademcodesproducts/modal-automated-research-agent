@@ -261,6 +261,8 @@ def run_experiment(run_id, claim, spec_override=None):
         import analysis
         out = analysis.run(scored)
         stats = {"tables": out["tables"], "n_scored": out["n_scored"],
+                 # the critic needs to see truncation/parse failure rates to audit validity
+                 "parse_status": out["parse_status"].round(3).to_dict("records"),
                  "results_summary": _summarize_results(out["results"])}
         (run_dir / "stats.json").write_text(json.dumps(stats, indent=2, default=str))
         plots = _plots(out["cells"], run_dir)
@@ -321,7 +323,8 @@ def _plan(claim, override):
             "values per task: " + task_choices + ". For task=countdown you may also emit "
             "generator_code (Python source defining draw(size, rng) -> (numbers:list[int], "
             "target:int), a novel Countdown-style generator to add as an extra away distribution). "
-            "Claim: " + claim + "\nReturn only JSON."
+            "Futoshiki reasoning traces run long; prefer reasoning_effort=low or max_tokens>=8192 "
+            "for it. Claim: " + claim + "\nReturn only JSON."
         )
         resp = modelapi.chat(ep, [{"role": "user", "content": prompt}],
                              max_tokens=4096, reasoning_effort="low",
@@ -579,6 +582,7 @@ def _report(claim, spec, stats, gen_meta, run_dir):
     ep = config.MODEL_ENDPOINTS[config.AGENT_MODEL]
     ctx = json.dumps({"claim": claim, "spec": {k: v for k, v in spec.items()
                       if k != "generator_code"}, "stats": stats["results_summary"],
+                      "parse_status": stats["parse_status"],
                       "generation": gen_meta}, indent=2, default=str)
     report_prompt = (
         "You wrote and ran a benchmark-contamination experiment. Write a concise markdown report "
