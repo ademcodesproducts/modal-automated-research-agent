@@ -1,0 +1,701 @@
+{
+  "tables": {
+    "sets": [
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "G1",
+        "cells": 2,
+        "acc": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "G1",
+        "cells": 2,
+        "acc": 0.9166666666666667,
+        "ci_low": 0.75,
+        "ci_high": 1.0
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "G1",
+        "cells": 2,
+        "acc": 0.9166666666666667,
+        "ci_low": 0.75,
+        "ci_high": 1.0
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "G2",
+        "cells": 2,
+        "acc": 0.6666666666666667,
+        "ci_low": 0.41666666666666663,
+        "ci_high": 0.9166666666666667
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "G2",
+        "cells": 2,
+        "acc": 0.5,
+        "ci_low": 0.3333333333333333,
+        "ci_high": 0.6666666666666667
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "G2",
+        "cells": 2,
+        "acc": 0.6666666666666667,
+        "ci_low": 0.41666666666666663,
+        "ci_high": 0.9166666666666667
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "G4",
+        "cells": 8,
+        "acc": 0.8958333333333334,
+        "ci_low": 0.8125,
+        "ci_high": 0.9583333333333334
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "G4",
+        "cells": 8,
+        "acc": 0.875,
+        "ci_low": 0.7916666666666667,
+        "ci_high": 0.9375000000000001
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "G4",
+        "cells": 8,
+        "acc": 0.8958333333333334,
+        "ci_low": 0.8125,
+        "ci_high": 0.9583333333333334
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "gold",
+        "cells": 10,
+        "acc": 0.85,
+        "ci_low": 0.7666666666666666,
+        "ci_high": 0.9333333333333332
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "gold",
+        "cells": 10,
+        "acc": 0.8,
+        "ci_low": 0.7333333333333333,
+        "ci_high": 0.8666666666666666
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "gold",
+        "cells": 10,
+        "acc": 0.85,
+        "ci_low": 0.7666666666666667,
+        "ci_high": 0.9333333333333332
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "G1",
+        "cells": 2,
+        "acc": 0.8333333333333333,
+        "ci_low": 0.6666666666666666,
+        "ci_high": 1.0
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "G1",
+        "cells": 2,
+        "acc": 0.9166666666666667,
+        "ci_low": 0.75,
+        "ci_high": 1.0
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "G1",
+        "cells": 2,
+        "acc": 0.9166666666666667,
+        "ci_low": 0.75,
+        "ci_high": 1.0
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "G2",
+        "cells": 2,
+        "acc": 0.5833333333333334,
+        "ci_low": 0.3333333333333333,
+        "ci_high": 0.8333333333333333
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "G2",
+        "cells": 2,
+        "acc": 0.6666666666666667,
+        "ci_low": 0.41666666666666663,
+        "ci_high": 0.9166666666666667
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "G2",
+        "cells": 2,
+        "acc": 0.5,
+        "ci_low": 0.25,
+        "ci_high": 0.75
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "G4",
+        "cells": 8,
+        "acc": 0.9583333333333334,
+        "ci_low": 0.9166666666666666,
+        "ci_high": 1.0
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "G4",
+        "cells": 8,
+        "acc": 0.875,
+        "ci_low": 0.7916666666666666,
+        "ci_high": 0.9583333333333333
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "G4",
+        "cells": 8,
+        "acc": 0.9583333333333334,
+        "ci_low": 0.8958333333333334,
+        "ci_high": 1.0
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "set": "gold",
+        "cells": 10,
+        "acc": 0.8833333333333334,
+        "ci_low": 0.8166666666666667,
+        "ci_high": 0.9333333333333333
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "set": "gold",
+        "cells": 10,
+        "acc": 0.8333333333333333,
+        "ci_low": 0.7499999999999999,
+        "ci_high": 0.9166666666666666
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "set": "gold",
+        "cells": 10,
+        "acc": 0.8666666666666668,
+        "ci_low": 0.7999999999999999,
+        "ci_high": 0.9333333333333333
+      }
+    ],
+    "gap": [
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "generator_gap": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "generator_gap": -0.08333333333333331,
+        "ci_low": -0.25,
+        "ci_high": 0.0
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "generator_gap": -0.08333333333333331,
+        "ci_low": -0.25,
+        "ci_high": 0.0
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model": "deepseek-v41-flash",
+        "role": "broad",
+        "generator_gap": -0.16666666666666669,
+        "ci_low": -0.33333333333333337,
+        "ci_high": 0.0
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model": "glm-53-flash",
+        "role": "broad",
+        "generator_gap": -0.08333333333333331,
+        "ci_low": -0.25,
+        "ci_high": 0.0
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model": "inkling-2-small",
+        "role": "broad",
+        "generator_gap": -0.08333333333333331,
+        "ci_low": -0.25,
+        "ci_high": 0.0
+      }
+    ],
+    "did": [],
+    "flips": [
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model_a": "deepseek-v41-flash",
+        "model_b": "glm-53-flash",
+        "G1_a": 1.0,
+        "G1_b": 0.9166666666666667,
+        "gold_a": 0.85,
+        "gold_b": 0.8,
+        "swapped": false,
+        "swap_share_in_bootstrap": 0.051
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model_a": "deepseek-v41-flash",
+        "model_b": "inkling-2-small",
+        "G1_a": 1.0,
+        "G1_b": 0.9166666666666667,
+        "gold_a": 0.85,
+        "gold_b": 0.85,
+        "swapped": false,
+        "swap_share_in_bootstrap": 0.2835
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "canonical",
+        "model_a": "glm-53-flash",
+        "model_b": "inkling-2-small",
+        "G1_a": 0.9166666666666667,
+        "G1_b": 0.9166666666666667,
+        "gold_a": 0.8,
+        "gold_b": 0.85,
+        "swapped": false,
+        "swap_share_in_bootstrap": 0.341
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model_a": "deepseek-v41-flash",
+        "model_b": "glm-53-flash",
+        "G1_a": 0.8333333333333333,
+        "G1_b": 0.9166666666666667,
+        "gold_a": 0.8833333333333334,
+        "gold_b": 0.8333333333333333,
+        "swapped": true,
+        "swap_share_in_bootstrap": 0.6205
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model_a": "deepseek-v41-flash",
+        "model_b": "inkling-2-small",
+        "G1_a": 0.8333333333333333,
+        "G1_b": 0.9166666666666667,
+        "gold_a": 0.8833333333333334,
+        "gold_b": 0.8666666666666668,
+        "swapped": true,
+        "swap_share_in_bootstrap": 0.3795
+      },
+      {
+        "task": "countdown",
+        "prompt_version": "native",
+        "model_a": "glm-53-flash",
+        "model_b": "inkling-2-small",
+        "G1_a": 0.9166666666666667,
+        "G1_b": 0.9166666666666667,
+        "gold_a": 0.8333333333333333,
+        "gold_b": 0.8666666666666668,
+        "swapped": false,
+        "swap_share_in_bootstrap": 0.347
+      }
+    ]
+  },
+  "n_scored": 432,
+  "results_summary": {
+    "countdown:canonical": {
+      "sets": [
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "G1",
+          "cells": 2,
+          "acc": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "G1",
+          "cells": 2,
+          "acc": 0.917,
+          "ci_low": 0.75,
+          "ci_high": 1.0
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "G1",
+          "cells": 2,
+          "acc": 0.917,
+          "ci_low": 0.75,
+          "ci_high": 1.0
+        },
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "G2",
+          "cells": 2,
+          "acc": 0.667,
+          "ci_low": 0.417,
+          "ci_high": 0.917
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "G2",
+          "cells": 2,
+          "acc": 0.5,
+          "ci_low": 0.333,
+          "ci_high": 0.667
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "G2",
+          "cells": 2,
+          "acc": 0.667,
+          "ci_low": 0.417,
+          "ci_high": 0.917
+        },
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "G4",
+          "cells": 8,
+          "acc": 0.896,
+          "ci_low": 0.812,
+          "ci_high": 0.958
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "G4",
+          "cells": 8,
+          "acc": 0.875,
+          "ci_low": 0.792,
+          "ci_high": 0.938
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "G4",
+          "cells": 8,
+          "acc": 0.896,
+          "ci_low": 0.812,
+          "ci_high": 0.958
+        },
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "gold",
+          "cells": 10,
+          "acc": 0.85,
+          "ci_low": 0.767,
+          "ci_high": 0.933
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "gold",
+          "cells": 10,
+          "acc": 0.8,
+          "ci_low": 0.733,
+          "ci_high": 0.867
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "gold",
+          "cells": 10,
+          "acc": 0.85,
+          "ci_low": 0.767,
+          "ci_high": 0.933
+        }
+      ],
+      "generator_gap": [
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "generator_gap": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "generator_gap": -0.083,
+          "ci_low": -0.25,
+          "ci_high": 0.0
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "generator_gap": -0.083,
+          "ci_low": -0.25,
+          "ci_high": 0.0
+        }
+      ],
+      "did": [],
+      "ranking_flips": [],
+      "n_flip_pairs": 3
+    },
+    "countdown:native": {
+      "sets": [
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "G1",
+          "cells": 2,
+          "acc": 0.833,
+          "ci_low": 0.667,
+          "ci_high": 1.0
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "G1",
+          "cells": 2,
+          "acc": 0.917,
+          "ci_low": 0.75,
+          "ci_high": 1.0
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "G1",
+          "cells": 2,
+          "acc": 0.917,
+          "ci_low": 0.75,
+          "ci_high": 1.0
+        },
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "G2",
+          "cells": 2,
+          "acc": 0.583,
+          "ci_low": 0.333,
+          "ci_high": 0.833
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "G2",
+          "cells": 2,
+          "acc": 0.667,
+          "ci_low": 0.417,
+          "ci_high": 0.917
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "G2",
+          "cells": 2,
+          "acc": 0.5,
+          "ci_low": 0.25,
+          "ci_high": 0.75
+        },
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "G4",
+          "cells": 8,
+          "acc": 0.958,
+          "ci_low": 0.917,
+          "ci_high": 1.0
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "G4",
+          "cells": 8,
+          "acc": 0.875,
+          "ci_low": 0.792,
+          "ci_high": 0.958
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "G4",
+          "cells": 8,
+          "acc": 0.958,
+          "ci_low": 0.896,
+          "ci_high": 1.0
+        },
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "set": "gold",
+          "cells": 10,
+          "acc": 0.883,
+          "ci_low": 0.817,
+          "ci_high": 0.933
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "set": "gold",
+          "cells": 10,
+          "acc": 0.833,
+          "ci_low": 0.75,
+          "ci_high": 0.917
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "set": "gold",
+          "cells": 10,
+          "acc": 0.867,
+          "ci_low": 0.8,
+          "ci_high": 0.933
+        }
+      ],
+      "generator_gap": [
+        {
+          "model": "deepseek-v41-flash",
+          "role": "broad",
+          "generator_gap": -0.167,
+          "ci_low": -0.333,
+          "ci_high": 0.0
+        },
+        {
+          "model": "glm-53-flash",
+          "role": "broad",
+          "generator_gap": -0.083,
+          "ci_low": -0.25,
+          "ci_high": 0.0
+        },
+        {
+          "model": "inkling-2-small",
+          "role": "broad",
+          "generator_gap": -0.083,
+          "ci_low": -0.25,
+          "ci_high": 0.0
+        }
+      ],
+      "did": [],
+      "ranking_flips": [
+        {
+          "model_a": "deepseek-v41-flash",
+          "model_b": "glm-53-flash",
+          "G1_a": 0.8333333333333333,
+          "G1_b": 0.9166666666666667,
+          "gold_a": 0.8833333333333334,
+          "gold_b": 0.8333333333333333,
+          "swapped": true,
+          "swap_share_in_bootstrap": 0.6205
+        },
+        {
+          "model_a": "deepseek-v41-flash",
+          "model_b": "inkling-2-small",
+          "G1_a": 0.8333333333333333,
+          "G1_b": 0.9166666666666667,
+          "gold_a": 0.8833333333333334,
+          "gold_b": 0.8666666666666668,
+          "swapped": true,
+          "swap_share_in_bootstrap": 0.3795
+        }
+      ],
+      "n_flip_pairs": 3
+    }
+  }
+}
