@@ -613,63 +613,161 @@ def _report(claim, spec, stats, gen_meta, run_dir):
 # ---------------------------------------------------------------- web endpoint
 
 
-INDEX_HTML = """<!doctype html><meta charset="utf-8"><title>Automated Contamination Lab</title>
-<style>body{font:16px/1.5 system-ui;max-width:820px;margin:2rem auto;padding:0 1rem}
-textarea{width:100%;height:5rem}button{padding:.5rem 1rem}pre{white-space:pre-wrap;
-background:#f6f6f6;padding:1rem}img{max-width:100%}#st{color:#666}</style>
-<h1>Automated Contamination Lab</h1>
-<p>State a claim about benchmark contamination. The pipeline plans the experiment, generates
-contamination-checked items (Countdown or Futoshiki — including the SynLogic generator cloned
-inside a Sandbox), evaluates the panel through Modal Model APIs plus two self-hosted "exposed"
-models on GPUs, verifies answers in a Sandbox, bootstraps the stats and writes a report with a
-methods audit.</p>
+INDEX_HTML = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Automated Contamination Lab</title>
+<style>
+:root{--bg:#0b0d0c;--card:#121614;--line:#1f2521;--txt:#e9ece8;--mut:#8a948d;--acc:#7fee64;--err:#ff6b6b}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font:15px/1.55 -apple-system,'Segoe UI',Inter,Roboto,sans-serif;
+  margin:0;padding:28px 16px 64px}
+.wrap{max-width:880px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--acc)}
+h1{font-size:15px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;margin:0}
+.sub{color:var(--mut);font-size:13px;margin-bottom:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+textarea{width:100%;height:72px;background:var(--bg);border:1px solid var(--line);border-radius:10px;
+  color:var(--txt);padding:12px;font:inherit;resize:vertical}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+select{background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:7px 10px;font:inherit}
+label.chk{color:var(--mut);font-size:13px;display:flex;gap:6px;align-items:center}
+button{background:var(--acc);color:#0b0d0c;border:0;border-radius:999px;padding:9px 20px;font:600 14px inherit;
+  cursor:pointer;margin-left:auto}
+button:hover{filter:brightness(1.08)}
+#st{color:var(--mut);font-size:13px;margin-left:4px}
+#stages{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:4px 12px;font-size:12px}
+.chip.done{background:var(--acc);border-color:var(--acc);color:#0b0d0c}
+.chip.live{border-color:var(--acc);color:var(--acc)}
+.chip.err{border-color:var(--err);color:var(--err)}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.stat{flex:1;min-width:110px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:26px 0 10px;font-weight:600}
+.md h1{font-size:19px}.md h2{font-size:16px;margin:18px 0 8px;text-transform:none;letter-spacing:0;color:var(--txt)}
+.md h3{font-size:14px;margin:14px 0 6px}
+.md p{margin:8px 0}.md ul{margin:6px 0;padding-left:20px}.md li{margin:3px 0}
+.md code{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12.5px}
+.md table{border-collapse:collapse;margin:10px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.md td{border:1px solid var(--line);padding:5px 10px}
+.md tr:first-child td{color:var(--acc);font-weight:600}
+.md blockquote{border-left:2px solid var(--acc);margin:10px 0;padding:2px 12px;color:var(--mut)}
+img{max-width:100%;border-radius:10px;margin:8px 0}
+.run{display:flex;gap:10px;align-items:baseline;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.run:hover{background:#151a17}
+.run .id{font-family:ui-monospace,monospace;font-size:12.5px}
+.pill{border-radius:999px;padding:1px 9px;font-size:11px;border:1px solid var(--line);color:var(--mut)}
+.pill.done{border-color:var(--acc);color:var(--acc)}
+.pill.error{border-color:var(--err);color:var(--err)}
+.run .c{color:var(--mut);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+</style>
+<div class="wrap">
+<header><span class="dot"></span><h1>Automated Contamination Lab</h1></header>
+<div class="sub">Claim in → experiment designed, items generated and deduplicated against the real
+training set, models evaluated in parallel, answers verified in sandboxes, stats bootstrapped —
+report + methods audit out.</div>
+
+<div class="card">
 <textarea id="c">Models that trained on Countdown-style puzzles show inflated puzzle-benchmark scores.</textarea>
-<br>Task: <select id="t"><option value="">let the planner decide</option>
+<div class="row">
+<select id="t"><option value="">planner picks the task</option>
 <option value="countdown">countdown</option><option value="futoshiki">futoshiki</option></select>
-<label><input type="checkbox" id="x"> include self-hosted exposed models (GPU)</label>
-<button onclick="go()">Run experiment</button> <span id="st"></span>
+<label class="chk"><input type="checkbox" id="x"> include self-hosted exposed models (GPU)</label>
+<button onclick="go()">Run experiment</button>
+</div></div>
+
+<div class="card"><div id="stages"></div><div id="st"></div><div class="stats" id="stats"></div></div>
+
 <div id="out"></div>
-<h2>Recent runs</h2><div id="runs"></div>
+<h2>Recent runs</h2><div class="card" id="runs"></div>
+</div>
 <script>
-let timer;
+const ORDER=['plan','generate','evaluate','verify','analyze','report'];
+const MAP={planning:0,planned:0,generating:1,generated:1,evaluating:2,evaluated:2,
+  verifying:3,verified:3,analyzing:4,analyzed:4,reporting:5,done:6,error:-1};
+let timer=null;
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function md(t){
+  const lines=esc(t).split('\\n');let out='',inL=false,inT=false;
+  const inline=s=>s.replace(/\\*\\*(.+?)\\*\\*/g,'<b>$1</b>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\\*(.+?)\\*/g,'<i>$1</i>');
+  for(const ln of lines){
+    if(/^\\s*\\|.*\\|\\s*$/.test(ln)){
+      if(/^\\s*\\|[\\s:\\-|]+\\|\\s*$/.test(ln))continue;
+      if(!inT){out+='<table>';inT=true;}
+      out+='<tr>'+ln.trim().replace(/^\\||\\|$/g,'').split('|')
+        .map(c=>'<td>'+inline(c.trim())+'</td>').join('')+'</tr>';continue;}
+    if(inT){out+='</table>';inT=false;}
+    let m;
+    if(m=ln.match(/^#\\s+(.*)/)){out+='<h2>'+inline(m[1])+'</h2>';continue;}
+    if(m=ln.match(/^#{2,3}\\s+(.*)/)){out+='<h3>'+inline(m[1])+'</h3>';continue;}
+    if(m=ln.match(/^\\s*[-*]\\s+(.*)/)){if(!inL){out+='<ul>';inL=true;}
+      out+='<li>'+inline(m[1])+'</li>';continue;}
+    if(m=ln.match(/^\\s*\\d+\\.\\s+(.*)/)){if(!inL){out+='<ul>';inL=true;}
+      out+='<li>'+inline(m[1])+'</li>';continue;}
+    if(ln.startsWith('&gt;')){out+='<blockquote>'+inline(ln.slice(4))+'</blockquote>';continue;}
+    if(inL){out+='</ul>';inL=false;}
+    if(ln.trim()==='')continue;
+    out+='<p>'+inline(ln)+'</p>';}
+  if(inT)out+='</table>';if(inL)out+='</ul>';return out;}
+function stageHtml(s){
+  let cur=s.stage,i;
+  if(cur==='error'){
+    const evs=(s.events||[]).filter(e=>e.stage!=='error');
+    const last=evs.length?evs[evs.length-1].stage:'planning';
+    i=MAP[last]!==undefined?MAP[last]:0;
+    return ORDER.map((n,j)=>'<span class="chip'+(j<i?' done':j===i?' err':'')+
+      '">'+n+'</span>').join('');}
+  i=MAP[cur]!==undefined?MAP[cur]:0;
+  return ORDER.map((n,j)=>{
+    let cls='chip';
+    if(j<i||cur==='done')cls+=' done';
+    else if(j===i)cls+=' live';
+    return '<span class="'+cls+'">'+n+'</span>';}).join('');}
 async function loadRuns(){
-  let rs = await (await fetch('/runs')).json();
-  document.getElementById('runs').innerHTML = rs.map(r=>
-    '<div><a href="#" onclick="poll(\''+r.run_id+'\');timer=setInterval(()=>poll(\''+
-    r.run_id+'\'),5000);return false">'+r.run_id+'</a> '+(r.task||'')+' — '+r.stage+
-    ' — <small>'+r.claim+'</small></div>').join('');
-}
-loadRuns();
+  const rs=await (await fetch('/runs')).json();
+  document.getElementById('runs').innerHTML=rs.map(r=>
+    '<div class="run" onclick="watch(\\''+r.run_id+'\\')"><span class="id">'+r.run_id+
+    '</span><span class="pill">'+ (r.task||'—')+'</span>'+
+    '<span class="pill '+r.stage+'">'+r.stage+'</span><span class="c">'+esc(r.claim)+
+    '</span></div>').join('')||'<span style="color:var(--mut)">no runs yet</span>';}
 async function go(){
-  document.getElementById('st').textContent='starting...';
-  let body={claim:document.getElementById('c').value};
-  let t=document.getElementById('t').value;
+  clearInterval(timer);
+  document.getElementById('out').innerHTML='';
+  document.getElementById('st').textContent='starting…';
+  const body={claim:document.getElementById('c').value};
+  const t=document.getElementById('t').value;
   if(t||document.getElementById('x').checked){
-    body.spec={};
-    if(t) body.spec.task=t;
+    body.spec={};if(t)body.spec.task=t;
     if(document.getElementById('x').checked)
       body.spec.models=['deepseek-v41-flash','glm-53-flash','inkling-2-small',
-                        'countdown-rl-3b','synlogic-7b'];
-  }
-  let r = await fetch('/runs',{method:'POST',headers:{'Content-Type':'application/json'},
+                        'countdown-rl-3b','synlogic-7b'];}
+  const r=await fetch('/runs',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify(body)});
-  let {run_id} = await r.json();
-  timer = setInterval(()=>poll(run_id),5000); poll(run_id);
-}
+  const {run_id}=await r.json();watch(run_id);}
+function watch(id){clearInterval(timer);poll(id);timer=setInterval(()=>poll(id),5000);}
 async function poll(id){
-  let r = await fetch('/runs/'+id); let s = await r.json();
-  document.getElementById('st').textContent='run '+id+': '+s.stage+(s.error?' — '+s.error:'');
-  if(s.stage==='done'||s.stage==='error'){clearInterval(timer);
+  const s=await (await fetch('/runs/'+id)).json();
+  if(s.error&&!s.stage){return;}
+  document.getElementById('stages').innerHTML=stageHtml(s);
+  document.getElementById('st').textContent='run '+id+' · '+s.stage+
+    (s.error?' — '+s.error:'');
+  document.getElementById('stats').innerHTML=
+    [['items',s.n_items],['responses',s.n_responses],['scored',s.n_scored]]
+    .filter(x=>x[1]!=null).map(x=>'<div class="stat"><b>'+x[1]+'</b><span>'+x[0]+
+    '</span></div>').join('');
+  if(s.stage==='done'||s.stage==='error'){clearInterval(timer);loadRuns();
     if(s.stage==='done'){
-      let rep = await (await fetch('/runs/'+id+'/files/report.md')).text();
-      let aud = await (await fetch('/runs/'+id+'/files/audit.md')).text();
-      document.getElementById('out').innerHTML =
-        '<pre>'+rep+'\\n\\n--- Methods audit ---\\n\\n'+aud+'</pre>'+
+      const rep=await (await fetch('/runs/'+id+'/files/report.md')).text();
+      const aud=await (await fetch('/runs/'+id+'/files/audit.md')).text();
+      document.getElementById('out').innerHTML=
+        '<div class="card md">'+md(rep)+'</div>'+
+        '<h2>Methods audit</h2><div class="card md">'+md(aud)+'</div>'+
+        '<h2>Plots</h2><div class="card">'+
         (s.files||[]).filter(f=>f.startsWith('plot_')).map(f=>
-          '<img src="/runs/'+id+'/files/'+f+'">').join('');
-    }
-  }
-}
+          '<img src="/runs/'+id+'/files/'+f+'">').join('')+'</div>';}}}
+loadRuns();
 </script>"""
 
 
